@@ -4,7 +4,7 @@ without one.
   factory start   CR-001
   factory clarify CR-005 "<policy>" --by "<name / Product Owner>" [--decision MODIFIED]
   factory approve CR-001 plan APPROVED "<reason>" --by "<name / Tech Lead>"
-  factory decide  CR-001 RF-01 ACCEPTED "<reason>" --by "<name / Human Reviewer>"   (M3)
+  factory decide  CR-001 RF-01 ACCEPTED "<reason>" --by "<name / Human Reviewer>"
   factory release CR-001 READY "<reason>" --by "<name / Release Manager>"          (M4)
   factory resume  CR-001
   factory status  CR-001
@@ -83,6 +83,11 @@ def print_summary(st: dict) -> None:
     print(f"METRICS: llm_calls={m['llm_calls']} rate_limit_retries={m['rate_limit_retries']} "
           f"overload_retries={m.get('overload_retries', 0)} "
           f"human_interventions={m['human_interventions']}")
+    pending = [f for f in st.get("findings", []) if f["decision"] is None]
+    if pending and st["status"] == "WAITING_FINDING_DECISIONS":
+        print("PENDING FINDINGS (details in runs/<CR>/10-findings.json):")
+        for f in pending:
+            print(f"  {f['id']:<7} {f['severity']:<10} ({f['source']})")
     print(f"NEXT:    {next_action(st)}")
 
 
@@ -109,7 +114,9 @@ def main(argv: list[str] | None = None) -> int:
             st = orch.approve_plan(args.decision, args.reason, args.by)
         elif args.command == "rework":
             st = orch.rework(args.note, args.by)
-        else:  # decide / release arrive with M3 / M4
+        elif args.command == "decide":
+            st = orch.decide(args.finding, args.decision, args.reason, args.by)
+        else:  # release arrives with M4
             raise GateError(f"'{args.command}' is not available yet in this milestone")
     except RateLimitExhausted as exc:
         print(f"PAUSED: {exc}. State is checkpointed; continue with: "

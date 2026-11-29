@@ -1,6 +1,7 @@
 """Shared fixtures: an isolated runs/ dir, a throwaway git repo holding a copy of
 CampusFlow, and a ScriptedRunner (no LLM). Tests never touch the real repository."""
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -8,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from factory_app.orchestrator import Orchestrator, ScriptedRunner
+from factory_app.scanners import OUTPUT_FILES
 
 ROOT = Path(__file__).resolve().parents[2]
 PRODUCT_COPY = ["campusflow", "tests/product", "docs", "AGENTS.md", ".gitignore",
@@ -50,6 +52,19 @@ def no_real_llm(monkeypatch):
         raise AssertionError("factory tests must not call Gemini (use ScriptedRunner)")
 
     monkeypatch.setattr("factory_app.orchestrator.GeminiRunner.run", refuse)
+
+
+@pytest.fixture(autouse=True)
+def fake_scanners(monkeypatch):
+    """No Docker or network in pytest: scanners report a clean, AVAILABLE scan.
+    tests/factory/test_scanners.py exercises the real parsing with a fake subprocess."""
+    def run_all(worktree, base_sha, out_dir):
+        for name in OUTPUT_FILES.values():
+            (out_dir / name).write_text(json.dumps({"status": "OK", "findings": []}),
+                                        encoding="utf-8")
+        return {name: {"status": "OK", "count": 0, "high": 0} for name in OUTPUT_FILES}
+
+    monkeypatch.setattr("factory_app.scanners.run_all", run_all)
 
 
 @pytest.fixture

@@ -9,7 +9,13 @@ import pytest
 
 from factory_app import gitops
 from factory_app.tools import git_commit, read_repo_file, write_file
-from tests.factory.scripted_replies import INTAKE_PROCEED, PLAN_READY, reply
+from tests.factory.scripted_replies import (
+    INTAKE_PROCEED,
+    PLAN_READY,
+    REVIEW_PASS,
+    SECURITY_PASS,
+    reply,
+)
 
 SERVICE = "campusflow/service.py"
 KNOWN_GAP_TEST = '''import pytest
@@ -81,6 +87,9 @@ def analyst_no_gaps(ctx):
 
 
 def approved_run(make_orch, **replies):
+    # A run that passes verification goes on to review (M3): give it clean reviews.
+    replies.setdefault("reviewer", [REVIEW_PASS])
+    replies.setdefault("security", [SECURITY_PASS])
     orch = make_orch("CR-003", intake=[INTAKE_PROCEED], planner=[PLAN_READY], **replies)
     orch.start()
     return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
@@ -91,7 +100,8 @@ def approved_run(make_orch, **replies):
 def test_cr003_xfail_becomes_pass_and_reaches_review(make_orch, runs_dir, git_repo):
     orch, st = approved_run(make_orch, coder=[coder_fixes_cr003],
                             test_analyst=[analyst_adds_test])
-    assert st["status"] == "REVIEWING", st["status_reason"]
+    assert "REVIEWING" in [h["to"] for h in st["history"]], st["status_reason"]
+    assert st["status"] == "CONSOLIDATING_EVIDENCE", st["status_reason"]
     assert st["tests_before"] == {"passed": 7, "xfailed": 1}
     assert st["verification"]["status"] == "PASS"
     assert st["verification"]["tests"] == 9 and st["verification"]["failed"] == 0
@@ -118,8 +128,8 @@ def test_coder_and_test_analyst_get_the_diff_not_each_others_reasoning(make_orch
 def test_e03_regression_goes_back_to_coder_then_passes(make_orch, runs_dir):
     orch, st = approved_run(make_orch, coder=[coder_breaks_capacity, coder_fixes_cr003_after],
                             test_analyst=[analyst_no_gaps, analyst_no_gaps])
-    assert st["status"] == "REVIEWING"
     history = [h["to"] for h in st["history"]]
+    assert st["status"] == "CONSOLIDATING_EVIDENCE" and "REVIEWING" in history
     assert history.index("VERIFY_FAILED") < history.index("REVIEWING")
     failed = (runs_dir / "CR-003" / "07-verification.r1.txt").read_text()
     assert "RESULT: FAIL" in failed and "test_registration_rejects_when_event_is_full" in failed

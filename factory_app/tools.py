@@ -302,6 +302,29 @@ def git_diff(tool_context: Any = None) -> dict:
     return {"ok": True, "diff": text}
 
 
+def run_security_scans(tool_context: Any = None) -> dict:
+    """Security only: re-run Semgrep, pip-audit and detect-secrets on factory/<CR>
+    (fixed commands). The orchestrator already ran them once; their JSON is in your context."""
+    from . import scanners
+
+    try:
+        require(_agent(tool_context), "exec_scan")
+        ws = _require_worktree(tool_context)
+        base = _state(tool_context).get("base_sha", "")
+        if not re.fullmatch(r"[0-9a-f]{40}", base):
+            raise PermissionDenied("no base commit in session")
+        change_id = _state(tool_context).get("change_id", "")
+        if not re.fullmatch(r"CR-\d{3}", change_id):
+            raise PermissionDenied("no active change_id in session")
+    except PermissionDenied as exc:
+        return _denied(tool_context, "run_security_scans", "", exc)
+    out_dir = Path(_state(tool_context).get("runs_dir") or REPO_ROOT / "runs") / change_id
+    summary = scanners.run_all(ws, base, out_dir)
+    _log(tool_context, {"tool": "run_security_scans", "target": "semgrep+pip-audit+secrets",
+                        "ok": True})
+    return {"ok": True, "summary": summary}
+
+
 # Contract `allow:` names -> callables. Tools for later milestones are added here.
 TOOL_REGISTRY = {
     "read_repo_file": read_repo_file,
@@ -312,4 +335,5 @@ TOOL_REGISTRY = {
     "run_verification": run_verification,
     "git_commit": git_commit,
     "git_diff": git_diff,
+    "run_security_scans": run_security_scans,
 }

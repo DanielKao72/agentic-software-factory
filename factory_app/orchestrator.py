@@ -19,7 +19,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
 
-from . import config, gates, gitops, state
+from . import config, gates, gitops, scanners, state
 from .llm import AgentResult
 from .permissions import PermissionDenied, check_write
 from .prompts import VERDICTS, load_contract
@@ -92,6 +92,14 @@ NEXT_ACTION = {
                                 '--by "<name / Release Manager>"',
     S.WAITING_HUMAN: 'factory rework {cr} "<note>" --by "<name / role>"',
 }
+# Stages whose handler arrives in a later milestone (resume would do nothing yet).
+NOT_AVAILABLE_YET = {S.FIXING: "M4", S.REVERIFYING: "M4", S.CONSOLIDATING_EVIDENCE: "M4"}
+
+FINDING_RULES = {  # agent -> (id pattern, allowed severities); see prompts.OUTPUT_SCHEMA
+    "reviewer": (re.compile(r"RF-\d{2}"), ("MUST FIX", "SHOULD FIX", "OPTIONAL")),
+    "security": (re.compile(r"SEC-\d{2}"), ("HIGH", "MEDIUM", "LOW")),
+}
+FINDING_DECISIONS = {"ACCEPTED", "REJECTED", "MODIFIED", "DEFERRED"}
 
 
 def next_action(st: dict) -> str:
@@ -99,6 +107,8 @@ def next_action(st: dict) -> str:
     if status in state.TERMINAL:
         return "none (terminal)" if status != S.READY_FOR_HUMAN_MERGE else \
             "a human reviews and merges the branch; the factory never merges"
+    if status in NOT_AVAILABLE_YET:
+        return f"stage {status} arrives in {NOT_AVAILABLE_YET[status]}"
     template = NEXT_ACTION.get(status)
     return template.format(cr=st["change_id"]) if template else f"factory resume {st['change_id']}"
 
@@ -125,6 +135,8 @@ class Orchestrator:
             S.TEST_ANALYSIS: self._test_analysis,
             S.VERIFYING: self._verify,
             S.VERIFY_FAILED: self._verify_failed,
+            S.REVIEWING: self._review,
+            S.REREVIEWING: self._review,
         }
 
     @property
@@ -248,6 +260,60 @@ class Orchestrator:
         self._transition(S.IMPLEMENTING, "plan approved by a human", record)
         self._save()
         return self.advance()
+
+    def decide(self, finding_id: str, decision: str, reason: str, by: str) -> dict:
+        """Gate 2: the Human Reviewer decides ONE finding. The run continues only once
+        every finding has a decision; ACCEPTED/MODIFIED ones are what the Coder may fix."""
+        record = self._decision("review", S.WAITING_FINDING_DECISIONS, decision, reason, by,
+                                FINDING_DECISIONS)
+        fid = finding_id.strip().upper()
+        findings = self.state.get("findings", [])
+        pending = [f["id"] for f in findings if f["decision"] is None]
+        match = next((f for f in findings if f["id"] == fid), None)
+        if match is None:
+            raise GateError(f"unknown finding {fid!r}; pending: {', '.join(pending) or 'none'}")
+        if match["decision"] is not None:
+            raise GateError(f"{fid} was already decided ({match['decision']} by "
+                            f"{match['decided_by']}); decisions are not overwritten")
+        record["finding"] = fid
+        match.update(decision=record["decision"], decided_by=record["by"])
+        self._record_finding_decision(match, record)
+        pending.remove(fid)
+        if pending:  # still at the gate: record the decision without leaving WAITING
+            self.state["decisions"].append(record)
+            self.state["metrics"]["human_interventions"] += 1
+            self.state["status_reason"] = f"{len(pending)} finding(s) still need a decision"
+            self._log("finding_decision", finding=fid, decision=record["decision"],
+                      by=record["by"])
+            self._save()
+            return self.state
+        self.state["human_gates"]["review"] = "DECIDED"
+        to_fix = [f["id"] for f in findings if f["decision"] in ("ACCEPTED", "MODIFIED")]
+        self.state["authorized_findings"] = to_fix
+        if to_fix:
+            self._transition(S.FIXING, f"{len(to_fix)} finding(s) authorized for fixing: "
+                                       + ", ".join(to_fix), record)
+        else:
+            self._transition(S.CONSOLIDATING_EVIDENCE, "no finding authorized for fixing",
+                             record)
+        self._save()
+        return self.advance()
+
+    def _record_finding_decision(self, finding: dict, record: dict) -> None:
+        path = self.run_dir / "10-findings.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for item in data["findings"]:
+            if item["id"] == finding["id"]:
+                item.update(decision=record["decision"], reason=record["reason"],
+                            decided_by=record["by"], decided_at=record["at"])
+        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        self._append_artifact("11-human-finding-decisions.md", f"""
+## {finding['id']} ({finding['source']}, {finding['severity']}): **{record['decision']}**
+
+- By: {record['by']}
+- At: {record['at']}
+- Reason: {record['reason']}
+""")
 
     def rework(self, note: str, by: str) -> dict:
         """Send the run back after an escalation (WAITING_HUMAN -> the stage that escalated)."""
@@ -377,6 +443,57 @@ class Orchestrator:
                                               f"({attempts}/{config.MAX_VERIFY_ATTEMPTS})")
         else:
             self._escalate(f"verification failed after {attempts} Coder attempts")
+
+    def _review(self) -> None:
+        """Scanners first (deterministic evidence), then Reviewer and Security in separate
+        fresh sessions; neither sees the Coder's report nor the other's output."""
+        if not self.state.get("base_commit") or not self.worktree.exists():
+            return self._escalate("insufficient_evidence: no worktree/branch to review")
+        summary = scanners.run_all(self.worktree, self.state["base_commit"], self.run_dir)
+        self.state["security"]["scanners"] = summary
+        self._log("security_scans", **summary)
+        findings: list[dict] = []
+        for agent, artifact in (("reviewer", "08-review-report.md"),
+                                ("security", "09-security-report.md")):
+            report = self._run_agent(agent, artifact, self._worktree_session())
+            if not report.ok:
+                return self._escalate(f"insufficient_evidence: {agent} report unparseable "
+                                      f"({report.error})")
+            if report.verdict == "ESCALATE":
+                return self._escalate(f"{agent} escalated: "
+                                      f"{report.data.get('reason', 'see its report')}")
+            try:
+                findings += validate_findings(agent, report)
+            except ValueError as exc:
+                return self._escalate(f"insufficient_evidence: {agent}: {exc}")
+        self._write_artifact("10-findings.json", json.dumps({
+            "change_id": self.cr, "round": self.state["fix_round"],
+            "head_commit": gitops.head(self.worktree), "scanners": summary,
+            "findings": findings}, indent=2))
+        self.state["findings"] = [{"id": f["id"], "source": f["source"],
+                                   "severity": f["severity"], "decision": None,
+                                   "decided_by": None} for f in findings]
+
+        def count(source: str, severity: str) -> int:
+            return sum(f["source"] == source and f["severity"] == severity for f in findings)
+
+        reviewer_n = sum(f["source"] == "reviewer" for f in findings)
+        security_n = len(findings) - reviewer_n
+        self.state["review"].update(status="changes" if reviewer_n else "pass",
+                                    must_fix=count("reviewer", "MUST FIX"),
+                                    should_fix=count("reviewer", "SHOULD FIX"),
+                                    optional=count("reviewer", "OPTIONAL"))
+        self.state["security"].update(status="changes" if security_n else "pass",
+                                      high=count("security", "HIGH"),
+                                      medium=count("security", "MEDIUM"),
+                                      low=count("security", "LOW"))
+        if findings:
+            self.state["human_gates"]["review"] = "PENDING"
+            self._transition(S.WAITING_FINDING_DECISIONS,
+                             f"{len(findings)} finding(s) need a human decision")
+        else:
+            self.state["human_gates"]["review"] = "NOT_NEEDED"
+            self._transition(S.CONSOLIDATING_EVIDENCE, "review and security: no findings")
 
     def _ensure_worktree(self) -> None:
         if not self.state.get("base_commit") or not self.worktree.exists():
@@ -518,6 +635,39 @@ class Orchestrator:
     def _require_run(self) -> None:
         if not self.state:
             raise GateError(f"run not found: {self.cr} (start it with: factory start {self.cr})")
+
+
+def validate_findings(agent: str, report: Report) -> list[dict]:
+    """Findings must be well-formed to be decidable: unique RF-NN / SEC-NN ids, a known
+    severity, a description. Anything else is insufficient evidence (ValueError)."""
+    pattern, severities = FINDING_RULES[agent]
+    raw = report.data.get("findings") or []
+    if not isinstance(raw, list):
+        raise ValueError("'findings' must be a list")
+    seen, out = set(), []
+    for item in raw:
+        if not isinstance(item, dict):
+            raise ValueError("each finding must be an object")
+        fid = str(item.get("id", "")).strip().upper()
+        if not pattern.fullmatch(fid):
+            raise ValueError(f"invalid finding id {fid!r} (expected {pattern.pattern})")
+        if fid in seen:
+            raise ValueError(f"duplicate finding id {fid}")
+        severity = str(item.get("severity", "")).strip().upper()
+        if severity not in severities:
+            raise ValueError(f"{fid}: severity {severity!r} not in {severities}")
+        description = str(item.get("description", "")).strip()
+        if not description:
+            raise ValueError(f"{fid}: missing description")
+        seen.add(fid)
+        out.append({"id": fid, "source": agent, "severity": severity,
+                    "file": item.get("file"), "line": item.get("line"),
+                    "requirement": item.get("requirement"), "category": item.get("category"),
+                    "description": description, "evidence": item.get("evidence", ""),
+                    "decision": None})
+    if report.verdict == "CHANGES" and not out:
+        raise ValueError("verdict CHANGES without any finding")
+    return out
 
 
 def untrusted(path: str, content: str) -> str:

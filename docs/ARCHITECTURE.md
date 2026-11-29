@@ -41,4 +41,6 @@ The Reviewer must inspect requirements, architecture, changed code, tests, verif
 | Gate 2 | `WAITING_FINDING_DECISIONS` | Human Reviewer | Decide each review and security finding |
 | Gate 3 | `WAITING_RELEASE_DECISION` | Release Manager | Decide READY or NOT_READY |
 
+Review stage: the orchestrator first runs Semgrep (Docker), pip-audit and detect-secrets and saves `semgrep.json`, `pip-audit.json` and `secrets.json`. A scanner that cannot run is recorded as `TOOL_UNAVAILABLE`, never as clean. Reviewer (`08-review-report.md`) and Security (`09-security-report.md`) then run in separate fresh sessions. Neither sees the Coder's report or the other's output. Their findings are consolidated in `10-findings.json`, and Gate 2 requires a decision for every finding (`factory decide`, logged in `11-human-finding-decisions.md`). ACCEPTED and MODIFIED findings are the only ones the fix round may address.
+
 `WAITING_HUMAN` is the escalation path when an agent hits a stop condition. `READY_FOR_HUMAN_MERGE` is the furthest the factory can go; it never merges. Roles and agents are listed in `docs/TEAM.md`.

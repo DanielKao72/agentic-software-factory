@@ -7,7 +7,8 @@ Checks (all must pass; a failing change NEVER reaches review):
   integrity   AST + git diff: tests deleted or weakened, skip/xfail added, an xfail
               removed from a test that still fails, paths outside campusflow/ and
               tests/ modified, uncommitted changes
-Security scanners join this gate in M3.
+Security scanners run at the review stage (factory_app/scanners.py), as evidence
+for the Security agent and the Human Reviewer.
 """
 
 from __future__ import annotations

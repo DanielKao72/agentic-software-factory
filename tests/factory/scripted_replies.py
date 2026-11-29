@@ -22,3 +22,19 @@ PLAN_READY = reply("PLAN_READY", {
 PLAN_TOUCHING_DOCS = reply("PLAN_READY", {
     "tasks": [{"id": "TASK-01", "description": "relax the requirement"}],
     "files_to_touch": ["docs/REQUIREMENTS.md"]})
+
+REVIEW_PASS = reply("PASS", {"findings": []})
+SECURITY_PASS = reply("PASS", {"findings": [],
+                               "scanners": {"semgrep_high": 0, "pip_audit_high": 0, "secrets": 0}})
+REVIEW_CHANGES = reply("CHANGES", {"findings": [
+    {"id": "RF-01", "severity": "MUST FIX", "file": "campusflow/service.py", "line": 40,
+     "requirement": "AC-CR003.2", "description": "error message leaks the user id",
+     "evidence": "service.py:40"},
+    {"id": "RF-02", "severity": "OPTIONAL", "file": "tests/product/test_known_gaps.py",
+     "line": 9, "requirement": "AC-CR003.3", "description": "add a cancel-then-register test",
+     "evidence": "no test covers re-registration"}]})
+SECURITY_CHANGES = reply("CHANGES", {"findings": [
+    {"id": "SEC-01", "severity": "MEDIUM", "file": "campusflow/service.py", "line": 40,
+     "category": "data_exposure", "description": "user id echoed in error text",
+     "evidence": "service.py:40"}],
+    "scanners": {"semgrep_high": 0, "pip_audit_high": 0, "secrets": 0}})

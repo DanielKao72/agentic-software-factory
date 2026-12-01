@@ -26,6 +26,8 @@ PLAN_TOUCHING_DOCS = reply("PLAN_READY", {
 REVIEW_PASS = reply("PASS", {"findings": []})
 SECURITY_PASS = reply("PASS", {"findings": [],
                                "scanners": {"semgrep_high": 0, "pip_audit_high": 0, "secrets": 0}})
+EVIDENCE_READY = reply("READY", {"recommendation": "READY", "missing_evidence": [],
+                                 "open_risks": []})
 REVIEW_CHANGES = reply("CHANGES", {"findings": [
     {"id": "RF-01", "severity": "MUST FIX", "file": "campusflow/service.py", "line": 40,
      "requirement": "AC-CR003.2", "description": "error message leaks the user id",

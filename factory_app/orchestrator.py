@@ -92,8 +92,12 @@ NEXT_ACTION = {
                                 '--by "<name / Release Manager>"',
     S.WAITING_HUMAN: 'factory rework {cr} "<note>" --by "<name / role>"',
 }
-# Stages whose handler arrives in a later milestone (resume would do nothing yet).
-NOT_AVAILABLE_YET = {S.FIXING: "M4", S.REVERIFYING: "M4", S.CONSOLIDATING_EVIDENCE: "M4"}
+# Factory CLI actions that are not implemented yet.
+NOT_AVAILABLE_YET = {
+    S.FIXING: "M4",
+    S.REVERIFYING: "M4",
+    S.WAITING_RELEASE_DECISION: "M4",
+}
 
 FINDING_RULES = {  # agent -> (id pattern, allowed severities); see prompts.OUTPUT_SCHEMA
     "reviewer": (re.compile(r"RF-\d{2}"), ("MUST FIX", "SHOULD FIX", "OPTIONAL")),
@@ -137,6 +141,7 @@ class Orchestrator:
             S.VERIFY_FAILED: self._verify_failed,
             S.REVIEWING: self._review,
             S.REREVIEWING: self._review,
+            S.CONSOLIDATING_EVIDENCE: self._consolidate_evidence,
         }
 
     @property
@@ -495,6 +500,96 @@ class Orchestrator:
             self.state["human_gates"]["review"] = "NOT_NEEDED"
             self._transition(S.CONSOLIDATING_EVIDENCE, "review and security: no findings")
 
+    def _consolidate_evidence(self) -> None:
+        report = self._run_agent("evidence", "14-evidence-summary.md")
+        if not report.ok:
+            return self._escalate(
+                f"insufficient_evidence: evidence report unparseable ({report.error})"
+            )
+
+        recommendation = report.data.get("recommendation")
+        missing = report.data.get("missing_evidence")
+        risks = report.data.get("open_risks")
+        if recommendation != report.verdict:
+            return self._escalate(
+                "insufficient_evidence: evidence verdict and recommendation do not match"
+            )
+        if not self._valid_evidence_items(missing) or not self._valid_evidence_items(risks):
+            return self._escalate(
+                "insufficient_evidence: missing_evidence and open_risks must be lists of "
+                "non-empty strings"
+            )
+        if recommendation == "READY" and missing:
+            return self._escalate(
+                "insufficient_evidence: evidence recommends READY while evidence is missing"
+            )
+        if recommendation == "NOT_READY" and not missing and not risks:
+            return self._escalate(
+                "insufficient_evidence: NOT_READY has no missing evidence or open risks"
+            )
+
+        missing_artifacts = [
+            f"runs/{self.cr}/{name}"
+            for name in self._required_evidence_artifacts()
+            if not (self.run_dir / name).is_file()
+            or not (self.run_dir / name).read_text(encoding="utf-8").strip()
+        ]
+        unreported_artifacts = [
+            path for path in missing_artifacts
+            if not any(path in item for item in missing)
+        ]
+        if missing_artifacts and recommendation != "NOT_READY":
+            return self._escalate(
+                "insufficient_evidence: required run artifacts are missing but evidence "
+                "recommends READY: " + ", ".join(missing_artifacts)
+            )
+        if unreported_artifacts:
+            return self._escalate(
+                "insufficient_evidence: required artifacts were not reported missing: "
+                + ", ".join(unreported_artifacts)
+            )
+
+        summary_path = self.run_dir / "14-evidence-summary.md"
+        if not summary_path.is_file() or not summary_path.read_text(encoding="utf-8").strip():
+            return self._escalate("insufficient_evidence: evidence summary is missing or empty")
+
+        self.state["evidence"] = {
+            "status": "COMPLETE",
+            "recommendation": recommendation,
+            "missing_evidence": missing,
+            "open_risks": risks,
+        }
+        self._transition(
+            S.WAITING_RELEASE_DECISION,
+            f"evidence recommends {recommendation}; awaiting human release decision",
+        )
+
+    def _required_evidence_artifacts(self) -> list[str]:
+        required = [
+            "00-change-request.md",
+            "01-intake-report.md",
+            "03-implementation-plan.md",
+            "04-human-plan-approval.md",
+            "06-test-analysis.md",
+            "07-verification.txt",
+            "08-review-report.md",
+            "09-security-report.md",
+            "10-findings.json",
+            "semgrep.json",
+            "pip-audit.json",
+            "secrets.json",
+            "factory-state.json",
+        ]
+        if self.state.get("human_gates", {}).get("review") == "DECIDED":
+            required.append("11-human-finding-decisions.md")
+        return required
+
+    @staticmethod
+    def _valid_evidence_items(items: object) -> bool:
+        return isinstance(items, list) and all(
+            isinstance(item, str) and item.strip() for item in items
+        )
+
     def _ensure_worktree(self) -> None:
         if not self.state.get("base_commit") or not self.worktree.exists():
             self.state["base_commit"] = gitops.create_worktree(
@@ -514,6 +609,8 @@ class Orchestrator:
     def _run_agent(self, agent: str, artifact: str, extra_state: dict | None = None) -> Report:
         contract = load_contract(agent)
         provided, blocks = self._context_for(contract)
+        if agent == "evidence":
+            self._archive_artifact(artifact)
         session_state = {
             "change_id": self.cr,
             "runs_dir": str(self.runs_dir),
@@ -529,7 +626,14 @@ class Orchestrator:
         finally:
             self._save()  # keep retry metrics even if the call ultimately fails
         self.state["metrics"]["llm_calls"] += result.llm_calls
-        self._write_artifact(artifact, result.text)
+        tool_wrote_artifact = agent == "evidence" and any(
+            entry.get("tool") == "write_run_evidence"
+            and entry.get("target") == Path(artifact).name
+            and entry.get("ok") is True
+            for entry in result.state.get("context_log", [])
+        )
+        if not tool_wrote_artifact:
+            self._write_artifact(artifact, result.text)
         self._record_context(agent, provided, result.state.get("context_log", []))
         report = parse_report(result.text, VERDICTS[agent])
         self._log("agent_finished", agent=agent, verdict=report.verdict, error=report.error)
@@ -549,6 +653,8 @@ class Orchestrator:
                 "runs/" + Path(p).relative_to(self.runs_dir).as_posix()
                 for p in glob.glob(str(self.runs_dir / entry.removeprefix("runs/"))))
             for rel in paths:
+                if rel == self._sub(contract.get("output", "")):
+                    continue
                 path = self._resolve(rel)
                 if path.is_file():
                     provided.append(rel)
@@ -603,13 +709,16 @@ class Orchestrator:
 
     def _write_artifact(self, name: str, content: str) -> None:
         """Agent outputs are never overwritten silently: earlier rounds are kept as .rN."""
+        self._archive_artifact(name)
+        (self.run_dir / name).write_text(content, encoding="utf-8")
+
+    def _archive_artifact(self, name: str) -> None:
         path = self.run_dir / name
         if path.exists():
             n = 1
             while (archived := path.with_name(f"{path.stem}.r{n}{path.suffix}")).exists():
                 n += 1
             path.rename(archived)
-        path.write_text(content, encoding="utf-8")
 
     def _append_artifact(self, name: str, content: str) -> None:
         with (self.run_dir / name).open("a", encoding="utf-8") as fh:

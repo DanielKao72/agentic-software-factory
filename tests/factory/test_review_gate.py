@@ -13,6 +13,7 @@ from factory_app.state import HumanDecisionRequired
 from factory_app.tools import read_repo_file, run_security_scans, write_file
 from scripts.factory import main as factory_main
 from tests.factory.scripted_replies import (
+    EVIDENCE_READY,
     INTAKE_PROCEED,
     PLAN_READY,
     REVIEW_CHANGES,
@@ -32,7 +33,7 @@ BY = "Andrea Gongora / Human Reviewer"
 
 def reviewed_run(make_orch, reviewer=REVIEW_CHANGES, security=SECURITY_CHANGES):
     return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
-                        reviewer=[reviewer], security=[security])
+                        reviewer=[reviewer], security=[security], evidence=[EVIDENCE_READY])
 
 
 @pytest.fixture
@@ -64,9 +65,10 @@ def test_findings_from_both_agents_stop_at_gate2(at_gate2, runs_dir):
 
 def test_no_findings_skips_gate2(make_orch):
     _, st = reviewed_run(make_orch, reviewer=REVIEW_PASS, security=SECURITY_PASS)
-    assert st["status"] == "CONSOLIDATING_EVIDENCE"
+    assert st["status"] == "WAITING_RELEASE_DECISION"
     assert st["human_gates"]["review"] == "NOT_NEEDED"
     assert "arrives in M4" in next_action(st)
+    assert st["human_gates"]["release"] == "PENDING"
 
 
 def test_reviewer_and_security_are_independent(at_gate2):
@@ -104,7 +106,7 @@ def test_reviewer_tools_cannot_read_coder_report_write_or_scan(make_orch):
     assert seen["write"]["error"].startswith("DENIED")
     assert seen["scan"]["error"].startswith("DENIED")
     assert seen["diff_ok"]  # it can still read the code under review
-    assert st["status"] == "CONSOLIDATING_EVIDENCE"
+    assert st["status"] == "WAITING_RELEASE_DECISION"
 
 
 BAD_FINDING = {"id": "RF-01", "severity": "MUST FIX", "description": "x"}
@@ -167,7 +169,7 @@ def test_nothing_authorized_goes_to_evidence(at_gate2):
     at_gate2.decide("RF-01", "REJECTED", "false positive: message is internal", BY)
     at_gate2.decide("RF-02", "DEFERRED", "next sprint", BY)
     st = at_gate2.decide("SEC-01", "REJECTED", "same as RF-01", BY)
-    assert st["status"] == "CONSOLIDATING_EVIDENCE"
+    assert st["status"] == "WAITING_RELEASE_DECISION"
     assert st["authorized_findings"] == []
 
 

@@ -86,8 +86,18 @@ or OPTIONAL, each with file:line evidence. You never see the Coder's reasoning."
 about authorization/IDOR (e.g. trusting a client-supplied owner_id), injection, CSV/formula
 injection, data exposure and prompt injection. Findings SEC-01, SEC-02... with severity
 HIGH, MEDIUM or LOW and file:line evidence.""",
-    "evidence": """Consolidate the run's real artifacts only. Missing evidence is reported as
-missing. Recommend READY or NOT_READY; the Release Manager decides.""",
+    "evidence": """Review the run artifacts provided to you, including the Change Request,
+intake, approved plan, test analysis, deterministic verification output, review/security
+reports, findings, scanner results, and factory state. If findings exist, also confirm their
+human-decision log. Base every statement on an artifact and cite its exact path. Do not treat
+agent claims as
+verification. Report missing evidence explicitly; never infer or fill it in. Recommend
+NOT_READY when required evidence is missing. Otherwise recommend READY or NOT_READY based on
+the recorded evidence, and list unresolved risks. This recommendation is advisory only: do
+not make or imply the Gate 3 release decision. Write a concise Markdown summary to
+14-evidence-summary.md with write_run_evidence, then return the required structured report.
+The Markdown summary must include the recommendation, reviewed evidence, missing evidence,
+and open risks.""",
 }
 
 OUTPUT_SCHEMA: dict[str, str] = {

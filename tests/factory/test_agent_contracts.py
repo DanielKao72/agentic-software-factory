@@ -13,7 +13,7 @@ TOOL_ACTION = {
     "run_security_scans": "exec_scan", "git_commit": "git_commit",
     "write_run_evidence": "write_evidence",
 }
-BUILDABLE_NOW = ("intake", "planner")  # later milestones add their tools
+BUILDABLE_NOW = ("intake", "planner", "evidence")
 
 
 @pytest.mark.parametrize("agent", AGENTS)

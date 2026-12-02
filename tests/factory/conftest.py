@@ -54,6 +54,40 @@ def no_real_llm(monkeypatch):
     monkeypatch.setattr("factory_app.orchestrator.GeminiRunner.run", refuse)
 
 
+_PYTEST_CACHE: dict[str, tuple] = {}
+
+
+@pytest.fixture(autouse=True)
+def cached_nested_pytest(monkeypatch):
+    """Flow tests run the REAL pytest inside the run's worktree (baseline + gate), ~4 s
+    each on Windows. Identical committed trees give identical results, so the first run
+    of each tree is real and later ones reuse it (junit included). Dirty trees always run."""
+    from factory_app import gates
+
+    real = gates.run_pytest
+
+    def run_pytest(workspace, junit):
+        tree = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], cwd=workspace, text=True,
+                              capture_output=True, check=False).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"],
+                               cwd=workspace, text=True, capture_output=True,
+                               check=False).stdout.strip()
+        if not tree or dirty:
+            return real(workspace, junit)
+        if tree not in _PYTEST_CACHE:
+            result = real(workspace, junit)
+            if not result[1]:  # no counts (timeout/crash): never cache a non-result
+                return result
+            data = Path(junit).read_bytes() if Path(junit).exists() else None
+            _PYTEST_CACHE[tree] = (result, data)
+        (check, counts, outcomes), data = _PYTEST_CACHE[tree]
+        if data is not None:
+            Path(junit).write_bytes(data)
+        return check, dict(counts), dict(outcomes)
+
+    monkeypatch.setattr(gates, "run_pytest", run_pytest)
+
+
 @pytest.fixture(autouse=True)
 def fake_scanners(monkeypatch):
     """No Docker or network in pytest: scanners report a clean, AVAILABLE scan.

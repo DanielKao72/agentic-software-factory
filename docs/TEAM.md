@@ -23,6 +23,6 @@ Models are symbols resolved in `factory_app/config.py`. The authoritative defini
 | Test Analyst | Finds test gaps in the change; cannot declare PASS | `CODING_MODEL` | Read, list, search, write file, run verification | `06-test-analysis.md` |
 | Reviewer | Independently reviews the diff against requirements and evidence | `FLASH_MODEL` | Read, list, search, git diff | `08-review-report.md` |
 | Security | Independently reviews the diff and scanner results | `FLASH_MODEL` | Read, list, search, git diff, run security scans | `09-security-report.md` |
-| Evidence | Consolidates run evidence; reports missing evidence as missing | `LITE_MODEL` | Read, write run evidence | `14-evidence-summary.md` |
+| Evidence | Summarizes the consolidated evidence; recommends READY/NOT_READY, never decides; missing evidence is computed by code | `LITE_MODEL` | Read | `14-evidence-summary.md` |
 
 No agent can run a shell, merge, or change requirements.

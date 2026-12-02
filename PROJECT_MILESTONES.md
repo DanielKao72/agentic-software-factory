@@ -13,7 +13,7 @@ Bounded Coder tools, isolated change, Test Analyst, deterministic verification.
 Independent read-only Reviewer and Security agents, evidence-based findings, human decisions.
 
 ## M4 — Fix / re-review / release
-Accepted MUST FIX -> Coder -> reverify -> rereview -> human release -> traceability + factory-run.json.
+Authorized findings -> Coder fix -> re-verification (+ scanners) -> re-review (Reviewer + Security) -> evidence consolidation (traceability.md + factory-run.json + 14-evidence-summary.md) -> Gate 3 release decision (`factory release`).
 
 ## M5 — Agent evaluation
 At least five cases: normal, ambiguous, regression, security, hallucinated/missing API.

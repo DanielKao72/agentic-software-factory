@@ -106,3 +106,32 @@ def test_checkpoint_reports_a_lasting_access_denied(tmp_path, monkeypatch):
     with pytest.raises(PermissionError):
         save(tmp_path, new_state("CR-001", "main", 2))
     assert len(calls) == 6
+
+
+def test_fix_loop_is_legal_and_returns_through_gate2():
+    st = new_state("CR-001", "main", 2)
+    st["status"] = S.WAITING_FINDING_DECISIONS.value
+    transition(st, S.FIXING, decision=HUMAN)
+    for to in (S.REVERIFYING, S.FIXING, S.REVERIFYING, S.REREVIEWING,
+               S.WAITING_FINDING_DECISIONS):
+        transition(st, to)
+    transition(st, S.FIXING, decision=HUMAN)
+    for to in (S.REVERIFYING, S.REREVIEWING, S.CONSOLIDATING_EVIDENCE,
+               S.WAITING_RELEASE_DECISION):
+        transition(st, to)
+    transition(st, S.NOT_READY, decision=HUMAN)
+    assert st["status"] == "NOT_READY"
+
+
+@pytest.mark.parametrize(("source", "to"), [
+    (S.FIXING, S.REREVIEWING),  # a fix is always re-verified first
+    (S.FIXING, S.CONSOLIDATING_EVIDENCE),
+    (S.REVERIFYING, S.CONSOLIDATING_EVIDENCE),  # ...and re-reviewed
+    (S.REREVIEWING, S.FIXING),  # new findings go back to a human first
+    (S.CONSOLIDATING_EVIDENCE, S.READY_FOR_HUMAN_MERGE),
+])
+def test_fix_loop_cannot_skip_its_checks(source, to):
+    st = new_state("CR-001", "main", 2)
+    st["status"] = source.value
+    with pytest.raises(IllegalTransition):
+        transition(st, to)

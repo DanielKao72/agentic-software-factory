@@ -7,6 +7,8 @@ context:
   - runs/<CR>/00-change-request.md
   - git diff <BASE>...factory/<CR>
   - runs/<CR>/07-verification.txt
+  - runs/<CR>/12-re-verification.txt             # re-review only
+  - findings to re-check                         # re-review only: this agent's authorized findings
   - runs/<CR>/semgrep.json
   - runs/<CR>/pip-audit.json
   - runs/<CR>/secrets.json

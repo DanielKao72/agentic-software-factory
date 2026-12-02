@@ -33,6 +33,11 @@ REVIEW_CHANGES = reply("CHANGES", {"findings": [
     {"id": "RF-02", "severity": "OPTIONAL", "file": "tests/product/test_known_gaps.py",
      "line": 9, "requirement": "AC-CR003.3", "description": "add a cancel-then-register test",
      "evidence": "no test covers re-registration"}]})
+EVIDENCE_READY = reply("READY", {"recommendation": "READY", "missing_evidence": [],
+                                 "open_risks": []})
+EVIDENCE_NOT_READY = reply("NOT_READY", {"recommendation": "NOT_READY",
+                                         "missing_evidence": ["07-junit.xml"],
+                                         "open_risks": ["no junit evidence"]})
 SECURITY_CHANGES = reply("CHANGES", {"findings": [
     {"id": "SEC-01", "severity": "MEDIUM", "file": "campusflow/service.py", "line": 40,
      "category": "data_exposure", "description": "user id echoed in error text",

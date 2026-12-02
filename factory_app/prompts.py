@@ -72,8 +72,10 @@ contain paths under campusflow/ or tests/ — the Coder will be unable to write 
 else. Verify with tools that every function/module you reference exists, or mark it as new.
 If policy is still undecided, return HUMAN_CLARIFICATION_REQUIRED instead of guessing.""",
     "coder": """Implement ONLY the human-approved plan (or, during a fix round, ONLY the
-findings a human ACCEPTED/MODIFIED). Write with write_file, run run_verification, commit
-with git_commit. Never approve your own work; your report is not verification.""",
+findings a human ACCEPTED/MODIFIED, given as "authorized findings"; for MODIFIED ones the
+human reason is the instruction). Write with write_file, run run_verification, commit
+with git_commit. In a fix round list the ids you fixed in findings_fixed. Never approve
+your own work; your report is not verification.""",
     "test_analyst": """Look for missing negative, boundary and regression tests versus the
 requirements and the diff, and for tests that would pass even if the feature were broken.
 You may add tests under tests/ only. You never declare PASS: the verification gate does.""",
@@ -81,13 +83,19 @@ You may add tests under tests/ only. You never declare PASS: the verification ga
 the tests and the raw verification output. Verify that every API/dependency used really
 exists (use search_repo/read_repo_file). Look for architecture violations, regressions and
 tests that give false confidence. Findings RF-01, RF-02... classified MUST FIX, SHOULD FIX
-or OPTIONAL, each with file:line evidence. You never see the Coder's reasoning.""",
+or OPTIONAL, each with file:line evidence. You never see the Coder's reasoning.
+RE-REVIEW (when "findings to re-check" is present): for each of those findings report
+RESOLVED or NOT_RESOLVED in "rechecked" with evidence from the diff/tests, and report only
+NEW problems (new ids, e.g. RF-03) in "findings", including regressions the fix introduced.""",
     "security": """Read the scanner outputs first (Semgrep, pip-audit, secrets), then reason
 about authorization/IDOR (e.g. trusting a client-supplied owner_id), injection, CSV/formula
 injection, data exposure and prompt injection. Findings SEC-01, SEC-02... with severity
-HIGH, MEDIUM or LOW and file:line evidence.""",
+HIGH, MEDIUM or LOW and file:line evidence.
+RE-REVIEW (when "findings to re-check" is present): report RESOLVED or NOT_RESOLVED for each
+of those findings in "rechecked", and only NEW problems (new SEC ids) in "findings".""",
     "evidence": """Consolidate the run's real artifacts only. Missing evidence is reported as
-missing. Recommend READY or NOT_READY; the Release Manager decides.""",
+missing: factory-run.json "evidence.missing" is computed by code and every item in it must
+appear in your missing_evidence. Recommend READY or NOT_READY; the Release Manager decides.""",
 }
 
 OUTPUT_SCHEMA: dict[str, str] = {
@@ -101,16 +109,18 @@ OUTPUT_SCHEMA: dict[str, str] = {
  "files_to_touch": ["campusflow/service.py", "tests/product/test_waitlist.py"],
  "architecture_constraints": ["..."], "security_notes": ["..."], "open_questions": []}""",
     "coder": """{"tasks_done": ["TASK-01"], "files_changed": ["..."], "commits": ["<sha>"],
- "verification_ran": true, "notes": "..."}""",
+ "verification_ran": true, "findings_fixed": ["RF-01"], "notes": "..."}""",
     "test_analyst": """{"gaps": [{"id": "TG-01", "description": "...", "requirement": "AC-..."}],
  "tests_added": ["tests/...::test_name"], "masking_tests": []}""",
     "reviewer": """{"findings": [{"id": "RF-01", "severity": "MUST FIX",
    "file": "campusflow/service.py",
-   "line": 42, "requirement": "AC-CR001.3", "description": "...", "evidence": "..."}]}""",
+   "line": 42, "requirement": "AC-CR001.3", "description": "...", "evidence": "..."}],
+ "rechecked": [{"id": "RF-01", "status": "RESOLVED", "evidence": "..."}]}""",
     "security": """{"findings": [{"id": "SEC-01", "severity": "HIGH",
    "file": "campusflow/service.py",
    "line": 42, "category": "authz", "description": "...", "evidence": "..."}],
- "scanners": {"semgrep_high": 0, "pip_audit_high": 0, "secrets": 0}}""",
+ "scanners": {"semgrep_high": 0, "pip_audit_high": 0, "secrets": 0},
+ "rechecked": [{"id": "SEC-01", "status": "RESOLVED", "evidence": "..."}]}""",
     "evidence": """{"recommendation": "READY", "missing_evidence": [], "open_risks": []}""",
 }
 

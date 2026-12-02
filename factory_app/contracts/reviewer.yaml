@@ -9,6 +9,8 @@ context:
   - runs/<CR>/03-implementation-plan.md
   - git diff <BASE>...factory/<CR>
   - runs/<CR>/07-verification.txt
+  - runs/<CR>/12-re-verification.txt             # re-review only
+  - findings to re-check                         # re-review only: this agent's authorized findings
 allow: [read_repo_file, list_repo_files, search_repo, git_diff]
 deny: [edit_application_code, modify_requirements, weaken_tests, run_shell, merge]
 output: runs/<CR>/08-review-report.md

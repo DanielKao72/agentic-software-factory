@@ -5,7 +5,7 @@ without one.
   factory clarify CR-005 "<policy>" --by "<name / Product Owner>" [--decision MODIFIED]
   factory approve CR-001 plan APPROVED "<reason>" --by "<name / Tech Lead>"
   factory decide  CR-001 RF-01 ACCEPTED "<reason>" --by "<name / Human Reviewer>"
-  factory release CR-001 READY "<reason>" --by "<name / Release Manager>"          (M4)
+  factory release CR-001 READY|NOT_READY "<reason>" --by "<name / Release Manager>"
   factory resume  CR-001
   factory status  CR-001
   factory rework  CR-001 "<note>" --by "<name / role>"
@@ -72,22 +72,28 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def print_summary(st: dict) -> None:
+def print_summary(st: dict, blockers: list[str] | None = None) -> None:
     print(f"RUN:     {st['change_id']}  (branch {st['branch']})")
     print(f"STATUS:  {st['status']}")
     if st.get("status_reason"):
         print(f"REASON:  {st['status_reason']}")
     gates = ", ".join(f"{k}={v}" for k, v in st["human_gates"].items())
     print(f"GATES:   {gates}")
+    print(f"FIX:     round {st.get('fix_round', 0)}/{st.get('max_fix_rounds')}")
     m = st["metrics"]
     print(f"METRICS: llm_calls={m['llm_calls']} rate_limit_retries={m['rate_limit_retries']} "
           f"overload_retries={m.get('overload_retries', 0)} "
           f"human_interventions={m['human_interventions']}")
     pending = [f for f in st.get("findings", []) if f["decision"] is None]
     if pending and st["status"] == "WAITING_FINDING_DECISIONS":
-        print("PENDING FINDINGS (details in runs/<CR>/10-findings.json):")
+        print("PENDING FINDINGS (details in runs/<CR>/findings.json):")
         for f in pending:
             print(f"  {f['id']:<7} {f['severity']:<10} ({f['source']})")
+    if st["status"] == "WAITING_RELEASE_DECISION":
+        ev = st.get("evidence", {})
+        print(f"EVIDENCE: missing={ev.get('missing') or 'none'} "
+              f"agent_recommends={ev.get('agent_recommendation')}")
+        print(f"READY BLOCKERS: {'; '.join(blockers or []) or 'none'}")
     print(f"NEXT:    {next_action(st)}")
 
 
@@ -116,8 +122,10 @@ def main(argv: list[str] | None = None) -> int:
             st = orch.rework(args.note, args.by)
         elif args.command == "decide":
             st = orch.decide(args.finding, args.decision, args.reason, args.by)
-        else:  # release arrives with M4
-            raise GateError(f"'{args.command}' is not available yet in this milestone")
+        elif args.command == "release":
+            st = orch.release(args.decision, args.reason, args.by)
+        else:
+            raise GateError(f"unknown command {args.command!r}")
     except RateLimitExhausted as exc:
         print(f"PAUSED: {exc}. State is checkpointed; continue with: "
               f"factory resume {args.cr.upper()}", file=sys.stderr)
@@ -125,7 +133,8 @@ def main(argv: list[str] | None = None) -> int:
     except (GateError, IllegalTransition, FileNotFoundError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
-    print_summary(st)
+    print_summary(st, orch.release_blockers()
+                  if st["status"] == "WAITING_RELEASE_DECISION" else None)
     return 0
 
 

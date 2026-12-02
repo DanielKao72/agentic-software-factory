@@ -19,6 +19,7 @@ class Report:
     verdict: str
     data: dict = field(default_factory=dict)
     error: str = ""
+    raw: str = ""  # the agent's verbatim reply (set by the orchestrator)
 
     @property
     def ok(self) -> bool:

@@ -93,7 +93,7 @@ def test_plan_modified_replans_with_feedback(make_orch, runs_dir):
 def test_plan_rejected_is_terminal(make_orch):
     orch = make_orch("CR-003", intake=[INTAKE_PROCEED], planner=[PLAN_READY])
     orch.start()
-    assert orch.approve_plan("REJECTED", "Not now", "PO")["status"] == "REJECTED"
+    assert orch.approve_plan("REJECTED", "Not now", "Dana / Product Owner")["status"] == "REJECTED"
     with pytest.raises(IllegalTransition):
         orch.resume()
 

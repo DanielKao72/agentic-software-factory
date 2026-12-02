@@ -53,10 +53,10 @@ def test_findings_from_both_agents_stop_at_gate2(at_gate2, runs_dir):
     assert st["security"]["scanners"]["semgrep"]["status"] == "OK"
     assert st["human_gates"]["review"] == "PENDING"
     run = runs_dir / "CR-003"
-    for name in ("08-review-report.md", "09-security-report.md", "10-findings.json",
+    for name in ("08-review-report.md", "09-security-report.md", "findings.json",
                  "semgrep.json", "pip-audit.json", "secrets.json"):
         assert (run / name).exists(), name
-    findings = json.loads((run / "10-findings.json").read_text())
+    findings = json.loads((run / "findings.json").read_text())
     assert findings["head_commit"] == st["head_commit"]
     assert all(f["decision"] is None for f in findings["findings"])
     assert "factory decide CR-003" in next_action(st)
@@ -64,9 +64,10 @@ def test_findings_from_both_agents_stop_at_gate2(at_gate2, runs_dir):
 
 def test_no_findings_skips_gate2(make_orch):
     _, st = reviewed_run(make_orch, reviewer=REVIEW_PASS, security=SECURITY_PASS)
-    assert st["status"] == "CONSOLIDATING_EVIDENCE"
+    assert st["status"] == "WAITING_RELEASE_DECISION"
+    assert "CONSOLIDATING_EVIDENCE" in [h["to"] for h in st["history"]]
     assert st["human_gates"]["review"] == "NOT_NEEDED"
-    assert "arrives in M4" in next_action(st)
+    assert "factory release CR-003" in next_action(st)
 
 
 def test_reviewer_and_security_are_independent(at_gate2):
@@ -104,7 +105,7 @@ def test_reviewer_tools_cannot_read_coder_report_write_or_scan(make_orch):
     assert seen["write"]["error"].startswith("DENIED")
     assert seen["scan"]["error"].startswith("DENIED")
     assert seen["diff_ok"]  # it can still read the code under review
-    assert st["status"] == "CONSOLIDATING_EVIDENCE"
+    assert st["status"] == "WAITING_RELEASE_DECISION"
 
 
 BAD_FINDING = {"id": "RF-01", "severity": "MUST FIX", "description": "x"}
@@ -145,29 +146,33 @@ def test_every_finding_needs_a_decision(at_gate2, runs_dir):
     assert st["decisions"][-1]["finding"] == "RF-01"
     with pytest.raises(HumanDecisionRequired):
         at_gate2.resume()
-    data = json.loads((runs_dir / "CR-003" / "10-findings.json").read_text())
+    data = json.loads((runs_dir / "CR-003" / "findings.json").read_text())
     rf01 = next(f for f in data["findings"] if f["id"] == "RF-01")
     assert (rf01["decision"], rf01["decided_by"]) == ("ACCEPTED", BY)
-    log = (runs_dir / "CR-003" / "11-human-finding-decisions.md").read_text()
+    log = (runs_dir / "CR-003" / "10-human-review-decisions.md").read_text()
     assert "RF-01" in log and "Do not echo user ids" in log
 
 
 def test_accepted_findings_go_to_fixing(at_gate2):
+    # The Coder (M4) stops at once, so the run is observed right after entering FIXING.
+    at_gate2.runner.replies["coder"] = [reply("ESCALATE", {"reason": "stop here"})]
     at_gate2.decide("RF-01", "ACCEPTED", "real defect", BY)
     at_gate2.decide("RF-02", "DEFERRED", "next sprint", BY)
     st = at_gate2.decide("SEC-01", "MODIFIED", "log the id instead of returning it", BY)
-    assert st["status"] == "FIXING"
+    assert [h["to"] for h in st["history"]][-2:] == ["FIXING", "WAITING_HUMAN"]
+    assert st["escalated_from"] == "FIXING"
     assert st["authorized_findings"] == ["RF-01", "SEC-01"]
+    assert st["fix_round"] == 1
     assert st["human_gates"]["review"] == "DECIDED"
     assert st["metrics"]["human_interventions"] >= 4  # plan + three findings
-    assert "arrives in M4" in next_action(st)
 
 
 def test_nothing_authorized_goes_to_evidence(at_gate2):
     at_gate2.decide("RF-01", "REJECTED", "false positive: message is internal", BY)
     at_gate2.decide("RF-02", "DEFERRED", "next sprint", BY)
     st = at_gate2.decide("SEC-01", "REJECTED", "same as RF-01", BY)
-    assert st["status"] == "CONSOLIDATING_EVIDENCE"
+    assert st["status"] == "WAITING_RELEASE_DECISION"
+    assert "CONSOLIDATING_EVIDENCE" in [h["to"] for h in st["history"]]
     assert st["authorized_findings"] == []
 
 

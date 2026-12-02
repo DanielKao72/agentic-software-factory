@@ -19,7 +19,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
 
-from . import config, gates, gitops, scanners, state
+from . import config, evidence, gates, gitops, scanners, state
 from .llm import AgentResult
 from .permissions import PermissionDenied, check_write
 from .prompts import VERDICTS, load_contract
@@ -92,14 +92,16 @@ NEXT_ACTION = {
                                 '--by "<name / Release Manager>"',
     S.WAITING_HUMAN: 'factory rework {cr} "<note>" --by "<name / role>"',
 }
-# Stages whose handler arrives in a later milestone (resume would do nothing yet).
-NOT_AVAILABLE_YET = {S.FIXING: "M4", S.REVERIFYING: "M4", S.CONSOLIDATING_EVIDENCE: "M4"}
 
 FINDING_RULES = {  # agent -> (id pattern, allowed severities); see prompts.OUTPUT_SCHEMA
     "reviewer": (re.compile(r"RF-\d{2}"), ("MUST FIX", "SHOULD FIX", "OPTIONAL")),
     "security": (re.compile(r"SEC-\d{2}"), ("HIGH", "MEDIUM", "LOW")),
 }
 FINDING_DECISIONS = {"ACCEPTED", "REJECTED", "MODIFIED", "DEFERRED"}
+AUTHORIZED = ("ACCEPTED", "MODIFIED")  # the only decisions the Coder may act on
+FINDINGS_FILE = "findings.json"
+DECISIONS_LOG = "10-human-review-decisions.md"
+RECHECK_STATUSES = {"RESOLVED", "NOT_RESOLVED"}
 
 
 def next_action(st: dict) -> str:
@@ -107,8 +109,6 @@ def next_action(st: dict) -> str:
     if status in state.TERMINAL:
         return "none (terminal)" if status != S.READY_FOR_HUMAN_MERGE else \
             "a human reviews and merges the branch; the factory never merges"
-    if status in NOT_AVAILABLE_YET:
-        return f"stage {status} arrives in {NOT_AVAILABLE_YET[status]}"
     template = NEXT_ACTION.get(status)
     return template.format(cr=st["change_id"]) if template else f"factory resume {st['change_id']}"
 
@@ -136,7 +136,10 @@ class Orchestrator:
             S.VERIFYING: self._verify,
             S.VERIFY_FAILED: self._verify_failed,
             S.REVIEWING: self._review,
-            S.REREVIEWING: self._review,
+            S.FIXING: self._fix,
+            S.REVERIFYING: self._reverify,
+            S.REREVIEWING: self._rereview,
+            S.CONSOLIDATING_EVIDENCE: self._consolidate,
         }
 
     @property
@@ -276,6 +279,7 @@ class Orchestrator:
             raise GateError(f"{fid} was already decided ({match['decision']} by "
                             f"{match['decided_by']}); decisions are not overwritten")
         record["finding"] = fid
+        record["round"] = self.state["fix_round"]
         match.update(decision=record["decision"], decided_by=record["by"])
         self._record_finding_decision(match, record)
         pending.remove(fid)
@@ -288,11 +292,18 @@ class Orchestrator:
             self._save()
             return self.state
         self.state["human_gates"]["review"] = "DECIDED"
-        to_fix = [f["id"] for f in findings if f["decision"] in ("ACCEPTED", "MODIFIED")]
+        to_fix = [f["id"] for f in findings
+                  if f["decision"] in AUTHORIZED and f.get("resolution") != "RESOLVED"]
         self.state["authorized_findings"] = to_fix
-        if to_fix:
-            self._transition(S.FIXING, f"{len(to_fix)} finding(s) authorized for fixing: "
-                                       + ", ".join(to_fix), record)
+        rounds, limit = self.state["fix_round"], self.state["max_fix_rounds"]
+        if to_fix and rounds >= limit:
+            self._transition(S.NOT_READY, f"max_fix_rounds ({limit}) exceeded: "
+                                          f"{', '.join(to_fix)} still need fixing", record)
+        elif to_fix:
+            self.state["fix_round"] = rounds + 1
+            self.state["fix_attempts"] = 0
+            self._transition(S.FIXING, f"fix round {rounds + 1}: {len(to_fix)} finding(s) "
+                                       "authorized: " + ", ".join(to_fix), record)
         else:
             self._transition(S.CONSOLIDATING_EVIDENCE, "no finding authorized for fixing",
                              record)
@@ -300,20 +311,72 @@ class Orchestrator:
         return self.advance()
 
     def _record_finding_decision(self, finding: dict, record: dict) -> None:
-        path = self.run_dir / "10-findings.json"
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = self._findings_data()
         for item in data["findings"]:
             if item["id"] == finding["id"]:
                 item.update(decision=record["decision"], reason=record["reason"],
                             decided_by=record["by"], decided_at=record["at"])
-        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        self._append_artifact("11-human-finding-decisions.md", f"""
-## {finding['id']} ({finding['source']}, {finding['severity']}): **{record['decision']}**
+        self._write_findings(data)
+        label = f"{finding['id']} ({finding['source']}, {finding['severity']})"
+        self._append_artifact(DECISIONS_LOG, f"""
+## {label}, gate round {record['round']}: **{record['decision']}**
 
 - By: {record['by']}
 - At: {record['at']}
 - Reason: {record['reason']}
 """)
+
+    def release(self, decision: str, reason: str, by: str) -> dict:
+        """Gate 3: the Release Manager decides on the consolidated evidence. READY is refused
+        while a deterministic blocker remains; NOT_READY is always possible. Never merges."""
+        record = self._decision("release", S.WAITING_RELEASE_DECISION, decision, reason, by,
+                                {"READY", "NOT_READY"})
+        if record["decision"] == "READY":
+            blockers = self.release_blockers()
+            if blockers:
+                raise GateError("READY refused: " + "; ".join(blockers)
+                                + ". Decide NOT_READY, or fix the evidence first.")
+        target = S.READY_FOR_HUMAN_MERGE if record["decision"] == "READY" else S.NOT_READY
+        hashes = {name: sha256(self.run_dir / name) or "MISSING"
+                  for name in evidence.CONSOLIDATED}
+        self._write_artifact("15-release-decision.json", json.dumps({
+            "change_id": self.cr, "decision": record["decision"], "status": target.value,
+            "reason": record["reason"], "by": record["by"], "name": record["name"],
+            "role": record["role"], "at": record["at"], "branch": self.state["branch"],
+            "base_commit": self.state.get("base_commit"),
+            "head_commit": self.state.get("head_commit"),
+            "evidence_sha256": hashes,
+            "evidence_recommendation": self.state.get("evidence", {}).get(
+                "agent_recommendation", "MISSING"),
+            "merge": "human-only; the factory never merges",
+        }, indent=2))
+        self.state["human_gates"]["release"] = record["decision"]
+        self._transition(target, f"Release Manager: {record['decision']}", record)
+        self._write_generated_evidence()
+        self._save()
+        return self.state
+
+    def release_blockers(self) -> list[str]:
+        """Deterministic reasons why READY_FOR_HUMAN_MERGE would not be backed by evidence."""
+        st, blockers = self.state, []
+        if st["verification"].get("status") != "PASS":
+            blockers.append(f"last verification is {st['verification'].get('status')}")
+        pending = [f["id"] for f in st.get("findings", []) if f["decision"] is None]
+        if pending:
+            blockers.append(f"undecided findings: {', '.join(pending)}")
+        unresolved = [f["id"] for f in st.get("findings", [])
+                      if f["decision"] in AUTHORIZED and f.get("resolution") != "RESOLVED"]
+        if unresolved:
+            blockers.append(f"authorized findings not resolved: {', '.join(unresolved)}")
+        ev = st.get("evidence", {})
+        if ev.get("status") != "CONSOLIDATED":
+            blockers.append("evidence not consolidated")
+        if ev.get("missing"):
+            blockers.append(f"missing evidence: {', '.join(ev['missing'])}")
+        absent = [n for n in evidence.CONSOLIDATED if not (self.run_dir / n).exists()]
+        if absent:
+            blockers.append(f"consolidated artifacts absent: {', '.join(absent)}")
+        return blockers
 
     def rework(self, note: str, by: str) -> dict:
         """Send the run back after an escalation (WAITING_HUMAN -> the stage that escalated)."""
@@ -383,12 +446,11 @@ class Orchestrator:
 
     def _implement(self) -> None:
         """Coder. Blocked unless the exact approved plan (by SHA-256) is still in place."""
-        approved = self.state.get("approved_plan_sha256")
-        if self.state["plan"] != "APPROVED" or not approved:
-            return self._escalate("Coder blocked: no human-approved plan")
-        if sha256(self.run_dir / "03-implementation-plan.md") != approved:
-            return self._escalate("Coder blocked: plan changed after human approval")
-        self._ensure_worktree()
+        if blocked := self._plan_not_approved():
+            return self._escalate(blocked)
+        if not self._ensure_worktree():
+            return self._escalate("insufficient_evidence: baseline tests did not run "
+                                  "(see run-log.jsonl 'baseline_tests')")
         self.state["implementation_attempts"] = self.state.get("implementation_attempts", 0) + 1
         report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
             plan_files=self.state["plan_files"]))
@@ -463,16 +525,18 @@ class Orchestrator:
                 return self._escalate(f"{agent} escalated: "
                                       f"{report.data.get('reason', 'see its report')}")
             try:
-                findings += validate_findings(agent, report)
+                findings += [{**f, "round": self.state["fix_round"], "resolution": "OPEN"}
+                             for f in validate_findings(agent, report)]
             except ValueError as exc:
                 return self._escalate(f"insufficient_evidence: {agent}: {exc}")
-        self._write_artifact("10-findings.json", json.dumps({
+        self._write_artifact(FINDINGS_FILE, json.dumps({
             "change_id": self.cr, "round": self.state["fix_round"],
             "head_commit": gitops.head(self.worktree), "scanners": summary,
             "findings": findings}, indent=2))
         self.state["findings"] = [{"id": f["id"], "source": f["source"],
                                    "severity": f["severity"], "decision": None,
-                                   "decided_by": None} for f in findings]
+                                   "decided_by": None, "round": f["round"],
+                                   "resolution": f["resolution"]} for f in findings]
 
         def count(source: str, severity: str) -> int:
             return sum(f["source"] == source and f["severity"] == severity for f in findings)
@@ -495,15 +559,237 @@ class Orchestrator:
             self.state["human_gates"]["review"] = "NOT_NEEDED"
             self._transition(S.CONSOLIDATING_EVIDENCE, "review and security: no findings")
 
-    def _ensure_worktree(self) -> None:
+    # ---- M4: fix -> re-verify -> re-review -> evidence ------------------------------------
+
+    def _authorized(self, source: str | None = None) -> list[dict]:
+        """Full records (findings.json) of the findings authorized at the last Gate 2."""
+        ids = self.state.get("authorized_findings", [])
+        return [f for f in self._findings_data()["findings"]
+                if f["id"] in ids and (source is None or f["source"] == source)]
+
+    def _fix(self) -> None:
+        """Coder fixes ONLY the authorized findings. Its write scope is the approved plan
+        plus the files those findings point at (still limited to campusflow/ and tests/)."""
+        if blocked := self._plan_not_approved():
+            return self._escalate(blocked)
+        authorized = self._authorized()
+        fix_files, out_of_scope = list(self.state["plan_files"]), []
+        for f in authorized:
+            target = f.get("file")
+            if not target or target in fix_files:
+                continue
+            try:
+                fix_files.append(check_write("coder", target, [target]))
+            except PermissionDenied:
+                out_of_scope.append(f"{f['id']}: {target}")
+        self.state["fix_files"] = fix_files
+        self.state["fix_attempts"] = self.state.get("fix_attempts", 0) + 1
+        prev_head = self.state["head_commit"]
+        report = self._run_agent("coder", "11-fix-report.md",
+                                 self._worktree_session(plan_files=fix_files))
+        if not report.ok or report.verdict != "IMPLEMENTED":
+            why = report.error or report.data.get("reason", "ESCALATE")
+            return self._escalate(f"coder fix: {why}")
+        ids = {f["id"] for f in authorized}
+        claimed = {str(x).strip().upper() for x in report.data.get("findings_fixed") or []}
+        if claimed - ids:
+            return self._escalate("coder fix claims findings no human authorized: "
+                                  + ", ".join(sorted(claimed - ids)))
+        head = gitops.head(self.worktree)
+        if head == prev_head:
+            return self._escalate("coder fix reported IMPLEMENTED but committed no changes")
+        outside = [p for p in gitops.changed_files(self.worktree, prev_head)
+                   if p not in fix_files]
+        if outside:
+            return self._escalate(f"coder fix changed files outside its scope: {outside}")
+        self.state["head_commit"] = head
+        self.state["metrics"]["coder_review_iterations"] += 1
+        self._log("fix_committed", round=self.state["fix_round"], head=head,
+                  fix_files=fix_files, out_of_scope=out_of_scope)
+        self._transition(S.REVERIFYING, f"fix round {self.state['fix_round']} attempt "
+                                        f"{self.state['fix_attempts']} committed")
+
+    def _reverify(self) -> None:
+        """Same deterministic gate + the scanners. A fix may not add scanner findings."""
+        rnd, base = self.state["fix_round"], self.state["base_commit"]
+        result = gates.verification_gate(self.worktree, base, self.run_dir / "12-junit.xml")
+        scan = scanners.run_all(self.worktree, base, self.run_dir)
+        before = self.state["security"].get("scanners", {})
+        blockers = [f"{name}: {scan[name]['count']} finding(s), review scan had "
+                    f"{before.get(name, {}).get('count', 0)}"
+                    for name in ("semgrep", "secrets")
+                    if scan[name]["status"] != scanners.UNAVAILABLE
+                    and scan[name]["count"] > before.get(name, {}).get("count", 0)]
+        passed = result.passed and not blockers
+        header = (f"# Re-verification - {self.cr} (fix round {rnd}, attempt "
+                  f"{self.state['fix_attempts']})\n"
+                  f"branch: {self.state['branch']}  base: {base}  "
+                  f"head: {gitops.head(self.worktree)}\n"
+                  f"tests before (base): {self.state.get('tests_before', {})}\n"
+                  f"tests after: {result.counts}")
+        scan_lines = [f"- {name}: {r['status']} (count {r['count']}, high {r['high']})"
+                      for name, r in scan.items()]
+        self._write_artifact("12-re-verification.txt", "\n".join([
+            gates.render(result, header).rstrip(), "", "## scanners (vs review scan)",
+            *scan_lines, *(f"BLOCKER: {b}" for b in blockers), "",
+            f"RE-VERIFICATION: {'PASS' if passed else 'FAIL'}"]) + "\n")
+        summary = result.summary()
+        if blockers:
+            summary.update(status="FAIL", failing_checks=[*summary["failing_checks"], "scanners"])
+        self.state["verification"] = {**summary, "tests_before": self.state.get("tests_before", {}),
+                                      "attempt": self.state["fix_attempts"], "round": rnd,
+                                      "source": "12-re-verification.txt"}
+        self.state["security"]["rescan"] = scan
+        self._log("re_verification", **self.state["verification"])
+        if passed:
+            self.state["head_commit"] = gitops.head(self.worktree)
+            return self._transition(S.REREVIEWING, "re-verification PASS")
+        reason = "re-verification FAIL: " + ", ".join(summary["failing_checks"])
+        if self.state["fix_attempts"] < config.MAX_VERIFY_ATTEMPTS:
+            return self._transition(S.FIXING, f"{reason}; back to the Coder "
+                                              f"({self.state['fix_attempts']}/"
+                                              f"{config.MAX_VERIFY_ATTEMPTS})")
+        self._transition(S.NOT_READY, f"{reason}; {self.state['fix_attempts']} fix attempts "
+                                      "exhausted")
+
+    def _rereview(self) -> None:
+        """Reviewer and Security re-check THEIR authorized findings and look for regressions,
+        in fresh sessions, without the Coder's reports. New or unresolved -> Gate 2 again."""
+        data = self._findings_data()
+        known = {f["id"] for f in data["findings"]}
+        rnd = self.state["fix_round"]
+        resolutions, new, sections = {}, [], []
+        for agent in ("reviewer", "security"):
+            report = self._run_agent(agent, None, self._worktree_session())
+            if not report.ok:
+                return self._escalate(f"insufficient_evidence: {agent} re-review unparseable "
+                                      f"({report.error})")
+            if report.verdict == "ESCALATE":
+                return self._escalate(f"{agent} escalated: "
+                                      f"{report.data.get('reason', 'see its re-review')}")
+            try:
+                checked = validate_recheck(report, {f["id"] for f in self._authorized(agent)})
+                found = validate_findings(agent, report, require_findings=False)
+            except ValueError as exc:
+                return self._escalate(f"insufficient_evidence: {agent} re-review: {exc}")
+            clash = sorted({f["id"] for f in found} & known)
+            if clash:
+                return self._escalate(f"insufficient_evidence: {agent} re-review reuses "
+                                      f"finding ids {clash}")
+            resolutions.update(checked)
+            new += [{**f, "round": rnd, "resolution": "OPEN"} for f in found]
+            sections.append(f"## {agent.capitalize()} re-review\n\n{report.raw.strip()}\n")
+        for item in data["findings"]:
+            if item["id"] in resolutions:
+                item["resolution"] = resolutions[item["id"]]
+                item.setdefault("history", [])
+                if resolutions[item["id"]] == "NOT_RESOLVED":  # reopened for a new decision
+                    item["history"].append({k: item.get(k) for k in (
+                        "decision", "reason", "decided_by", "decided_at")} | {"round": rnd - 1})
+                    item.update(decision=None, reason=None, decided_by=None, decided_at=None)
+        data["findings"] += new
+        data.update(round=rnd, head_commit=self.state["head_commit"])
+        self._write_findings(data)
+        for f in self.state["findings"]:
+            if f["id"] in resolutions:
+                f["resolution"] = resolutions[f["id"]]
+                if resolutions[f["id"]] == "NOT_RESOLVED":
+                    f.setdefault("history", []).append(
+                        {"round": rnd - 1, "decision": f["decision"],
+                         "decided_by": f["decided_by"]})
+                    f.update(decision=None, decided_by=None)
+        self.state["findings"] += [{"id": f["id"], "source": f["source"],
+                                    "severity": f["severity"], "decision": None,
+                                    "decided_by": None, "round": rnd, "resolution": "OPEN"}
+                                   for f in new]
+        rows = [f"| {f['id']} | {f['source']} | {f['severity']} | "
+                f"{(f.get('history') or [{}])[-1].get('decision') or f.get('decision') or '-'} | "
+                f"{f.get('resolution', 'OPEN')} |" for f in data["findings"]
+                if f["id"] in resolutions or f in new]
+        self._write_artifact("13-re-review.md", "\n".join([
+            f"# Re-review - {self.cr} (fix round {rnd}, head {self.state['head_commit']})",
+            "", "Reviewer and Security ran in separate fresh sessions; neither received the "
+            "Coder's reports (05/11).", "",
+            "| Finding | Source | Severity | Human decision | Resolution |",
+            "|---|---|---|---|---|", *rows, "", *sections]))
+        unresolved = [i for i, r in resolutions.items() if r == "NOT_RESOLVED"]
+        self.state["rereview"] = {"round": rnd, "resolved": sorted(
+            i for i, r in resolutions.items() if r == "RESOLVED"),
+            "not_resolved": unresolved, "new": [f["id"] for f in new]}
+        self._log("re_review", **self.state["rereview"])
+        if unresolved or new:
+            self.state["human_gates"]["review"] = "PENDING"
+            return self._transition(S.WAITING_FINDING_DECISIONS, (
+                f"re-review round {rnd}: {len(unresolved)} not resolved, {len(new)} new "
+                "finding(s) need a human decision"))
+        self._transition(S.CONSOLIDATING_EVIDENCE, f"re-review round {rnd}: all authorized "
+                                                   "findings resolved, no new findings")
+
+    def _consolidate(self) -> None:
+        """Deterministic traceability + factory-run.json first, then the Evidence agent's
+        narrative. Missing evidence is computed by code; the agent cannot hide it."""
+        missing = evidence.missing_artifacts(self.run_dir, self.state)
+        self.state["evidence"] = {**evidence.EVIDENCE_POINTERS, "status": "CONSOLIDATING",
+                                  "missing": missing}
+        self._write_generated_evidence()
+        report = self._run_agent("evidence", "14-evidence-summary.md")
+        if not report.ok:
+            return self._escalate(f"insufficient_evidence: evidence summary unparseable "
+                                  f"({report.error})")
+        listed = " ".join(map(str, report.data.get("missing_evidence") or []))
+        omitted = [m for m in missing if m not in listed]
+        disagrees = bool(omitted) or (report.verdict == "READY" and bool(missing))
+        self.state["evidence"] = {**evidence.EVIDENCE_POINTERS, "status": "CONSOLIDATED",
+                                  "missing": missing, "agent_recommendation": report.verdict,
+                                  "agent_disagrees": disagrees,
+                                  "agent_omitted_missing": omitted}
+        self._write_generated_evidence()
+        self._transition(S.WAITING_RELEASE_DECISION,
+                         f"evidence consolidated (missing: {len(missing)}; agent recommends "
+                         f"{report.verdict})")
+
+    def _write_generated_evidence(self) -> None:
+        """traceability.md + factory-run.json: regenerated from real artifacts, never edited."""
+        changed = (gitops.changed_files(self.worktree, self.state["base_commit"])
+                   if self.state.get("base_commit") and self.worktree.exists() else [])
+        (self.run_dir / "traceability.md").write_text(
+            evidence.build_traceability(self.run_dir, self.state, changed), encoding="utf-8")
+        (self.run_dir / "factory-run.json").write_text(
+            json.dumps(evidence.build_run_summary(self.run_dir, self.state, changed), indent=2),
+            encoding="utf-8")
+
+    def _findings_data(self) -> dict:
+        path = self.run_dir / FINDINGS_FILE
+        if not path.exists():
+            return {"change_id": self.cr, "findings": []}
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def _write_findings(self, data: dict) -> None:
+        (self.run_dir / FINDINGS_FILE).write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+    def _plan_not_approved(self) -> str:
+        """Why the Coder may not run (empty if the exact approved plan is in place)."""
+        approved = self.state.get("approved_plan_sha256")
+        if self.state["plan"] != "APPROVED" or not approved:
+            return "Coder blocked: no human-approved plan"
+        if sha256(self.run_dir / "03-implementation-plan.md") != approved:
+            return "Coder blocked: plan changed after human approval"
+        return ""
+
+    def _ensure_worktree(self) -> bool:
+        """Worktree + baseline test counts. False when the baseline produced no result
+        (timeout/crash): 'tests before' must never be recorded as an empty success."""
         if not self.state.get("base_commit") or not self.worktree.exists():
             self.state["base_commit"] = gitops.create_worktree(
                 self.repo_root, self.worktree, self.state["branch"], self.state["base_branch"])
             self._log("worktree_ready", path=str(self.worktree), base=self.state["base_commit"])
         if "tests_before" not in self.state:
             check, counts, _ = gates.run_pytest(self.worktree, self.run_dir / "07-junit-base.xml")
-            self.state["tests_before"] = counts
             self._log("baseline_tests", summary=check.summary)
+            if not counts:
+                return False
+            self.state["tests_before"] = counts
+        return True
 
     def _worktree_session(self, plan_files: list[str] | None = None) -> dict:
         return {"workspace": str(self.worktree), "base_sha": self.state["base_commit"],
@@ -511,7 +797,9 @@ class Orchestrator:
 
     # ---- agent invocation ---------------------------------------------------------------
 
-    def _run_agent(self, agent: str, artifact: str, extra_state: dict | None = None) -> Report:
+    def _run_agent(self, agent: str, artifact: str | None,
+                   extra_state: dict | None = None) -> Report:
+        """artifact=None: the caller composes the evidence file (e.g. 13-re-review.md)."""
         contract = load_contract(agent)
         provided, blocks = self._context_for(contract)
         session_state = {
@@ -529,9 +817,11 @@ class Orchestrator:
         finally:
             self._save()  # keep retry metrics even if the call ultimately fails
         self.state["metrics"]["llm_calls"] += result.llm_calls
-        self._write_artifact(artifact, result.text)
+        if artifact:
+            self._write_artifact(artifact, result.text)
         self._record_context(agent, provided, result.state.get("context_log", []))
         report = parse_report(result.text, VERDICTS[agent])
+        report.raw = result.text
         self._log("agent_finished", agent=agent, verdict=report.verdict, error=report.error)
         return report
 
@@ -539,6 +829,12 @@ class Orchestrator:
         provided, blocks = [], []
         for entry in contract["context"]:
             entry = self._sub(entry)
+            if entry in ("authorized findings", "findings to re-check"):
+                block = self._findings_block(entry, contract["agent"])
+                if block:
+                    provided.append(entry)
+                    blocks.append(untrusted(entry, block))
+                continue
             if entry.startswith("git diff"):
                 if self.state.get("base_commit") and self.worktree.exists():
                     provided.append(entry)
@@ -554,6 +850,20 @@ class Orchestrator:
                     provided.append(rel)
                     blocks.append(untrusted(rel, path.read_text(encoding="utf-8")))
         return provided, blocks
+
+    def _findings_block(self, entry: str, agent: str) -> str:
+        """Generated context: only the findings a human authorized this round (Coder, while
+        FIXING) or only the agent's OWN authorized findings (Reviewer/Security, re-review)."""
+        if entry == "authorized findings" and self.status == S.FIXING:
+            items = self._authorized()
+        elif entry == "findings to re-check" and self.status == S.REREVIEWING:
+            items = self._authorized(agent)
+        else:
+            return ""
+        keys = ("id", "source", "severity", "file", "line", "requirement", "description",
+                "evidence", "decision", "reason", "decided_by")
+        return json.dumps({"fix_round": self.state["fix_round"],
+                           "findings": [{k: f.get(k) for k in keys} for f in items]}, indent=2)
 
     def _resolve(self, rel: str) -> Path:
         if rel.startswith("runs/"):
@@ -585,8 +895,13 @@ class Orchestrator:
             raise GateError("a human decision requires a reason")
         if not (by or "").strip():
             raise GateError("a human decision requires --by '<name / role>'")
+        name, _, role = by.partition("/")
+        if not name.strip() or not role.strip():
+            raise GateError(f"--by must name the person and their role as '<name> / <role>', "
+                            f"got {by.strip()!r}")
         return {"gate": gate, "decision": decision, "reason": reason.strip(),
-                "by": by.strip(), "at": state.now()}
+                "by": by.strip(), "name": name.strip(), "role": role.strip(),
+                "at": state.now()}
 
     def _transition(self, to: Status, reason: str, decision: dict | None = None) -> None:
         state.transition(self.state, to, reason, decision=decision)
@@ -637,7 +952,7 @@ class Orchestrator:
             raise GateError(f"run not found: {self.cr} (start it with: factory start {self.cr})")
 
 
-def validate_findings(agent: str, report: Report) -> list[dict]:
+def validate_findings(agent: str, report: Report, require_findings: bool = True) -> list[dict]:
     """Findings must be well-formed to be decidable: unique RF-NN / SEC-NN ids, a known
     severity, a description. Anything else is insufficient evidence (ValueError)."""
     pattern, severities = FINDING_RULES[agent]
@@ -665,8 +980,26 @@ def validate_findings(agent: str, report: Report) -> list[dict]:
                     "requirement": item.get("requirement"), "category": item.get("category"),
                     "description": description, "evidence": item.get("evidence", ""),
                     "decision": None})
-    if report.verdict == "CHANGES" and not out:
+    if require_findings and report.verdict == "CHANGES" and not out:
         raise ValueError("verdict CHANGES without any finding")
+    return out
+
+
+def validate_recheck(report: Report, expected: set[str]) -> dict[str, str]:
+    """Re-review must give RESOLVED/NOT_RESOLVED for exactly the agent's authorized
+    findings: a silently skipped finding is insufficient evidence, not a pass."""
+    raw = report.data.get("rechecked") or []
+    if not isinstance(raw, list) or not all(isinstance(i, dict) for i in raw):
+        raise ValueError("'rechecked' must be a list of objects")
+    out = {}
+    for item in raw:
+        fid = str(item.get("id", "")).strip().upper()
+        status = str(item.get("status", "")).strip().upper()
+        if status not in RECHECK_STATUSES:
+            raise ValueError(f"{fid}: re-check status {status!r} not in {sorted(RECHECK_STATUSES)}")
+        out[fid] = status
+    if set(out) != expected:
+        raise ValueError(f"rechecked {sorted(out)} but authorized findings are {sorted(expected)}")
     return out
 
 

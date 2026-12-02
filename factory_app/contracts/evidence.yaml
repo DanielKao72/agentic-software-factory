@@ -5,7 +5,9 @@ context:
   - runs/<CR>/*.md
   - runs/<CR>/*.txt
   - runs/<CR>/factory-state.json
-allow: [read_repo_file, write_run_evidence]
+  - runs/<CR>/findings.json
+  - runs/<CR>/factory-run.json                   # deterministic; evidence.missing is authoritative
+allow: [read_repo_file]     # the orchestrator writes the reply as 14-evidence-summary.md
 deny: [edit_application_code, edit_tests, modify_requirements, invent_evidence, decide_release, run_shell, merge]
 output: runs/<CR>/14-evidence-summary.md
 stop_conditions: [insufficient_evidence]

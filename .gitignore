@@ -12,3 +12,5 @@ runs/*
 # factory worktrees (one per run, branch factory/CR-XXX)
 .factory/
 !runs/dashboard.html
+
+Proyecto_Final_Agentic_Software_Factory_Google_UADY_FINAL.pdf

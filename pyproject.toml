@@ -8,6 +8,7 @@ dependencies = [
   "fastapi>=0.115",
   "uvicorn>=0.30",
   "pydantic>=2.8",
+  "defusedxml>=0.7.1",
 ]
 
 [dependency-groups]

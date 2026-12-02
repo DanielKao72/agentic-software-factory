@@ -18,8 +18,9 @@ SEMGREP_OUT = {"results": [
 PIP_AUDIT_OUT = {"dependencies": [
     {"name": "fastapi", "version": "0.1", "vulns": [{"id": "PYSEC-1", "fix_versions": ["0.2"]}]},
     {"name": "pyyaml", "version": "6.0", "vulns": []}]}
+FAKE_HASH = "abc123deadbeef"  # pragma: allowlist secret
 SECRETS_OUT = {"results": {"campusflow/settings.py": [
-    {"type": "Secret Keyword", "line_number": 4, "hashed_secret": "abc123deadbeef"}]}}
+    {"type": "Secret Keyword", "line_number": 4, "hashed_secret": FAKE_HASH}]}}
 
 
 def fake_run(code: int, stdout: str = "", stderr: str = ""):
@@ -73,7 +74,7 @@ def test_secrets_report_location_never_the_secret(monkeypatch, tmp_path):
     result = scanners.run_secrets(tmp_path, ["campusflow/settings.py", "deleted.py"])
     assert result["findings"] == [{"file": "campusflow/settings.py", "line": 4,
                                    "type": "Secret Keyword"}]
-    assert "abc123deadbeef" not in json.dumps(result)
+    assert FAKE_HASH not in json.dumps(result)
 
 
 def test_secrets_without_changed_files_does_not_run(monkeypatch, tmp_path):

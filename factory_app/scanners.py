@@ -22,7 +22,7 @@ SEMGREP_IMAGE = "semgrep/semgrep:1.185.0"
 SEMGREP_CONFIG = "p/python"
 OK, FINDINGS, UNAVAILABLE = "OK", "FINDINGS", "TOOL_UNAVAILABLE"
 OUTPUT_FILES = {"semgrep": "semgrep.json", "pip_audit": "pip-audit.json",
-                "secrets": "secrets.json"}
+                "secrets": "secrets.json"}  # pragma: allowlist secret
 
 
 def _run(argv: list[str], cwd: Path, timeout: int = 600) -> tuple[int, str, str]:

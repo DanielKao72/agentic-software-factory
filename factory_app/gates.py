@@ -17,9 +17,11 @@ import ast
 import re
 import subprocess
 import sys
-import xml.etree.ElementTree as ET
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from defusedxml import ElementTree as ET  # junit is produced by agent-written tests
 
 from . import gitops
 from .config import REPO_ROOT
@@ -34,6 +36,7 @@ class Check:
     ok: bool
     summary: str
     output: str = ""
+    seconds: float = 0.0
 
 
 @dataclass
@@ -184,10 +187,18 @@ def check_integrity(workspace: Path, base_sha: str, outcomes: dict[str, str]) ->
 
 # --- the gate ---------------------------------------------------------------------------
 
+def _timed(fn, *args):
+    start = time.monotonic()
+    result = fn(*args)
+    check = result[0] if isinstance(result, tuple) else result
+    check.seconds = round(time.monotonic() - start, 1)
+    return result
+
+
 def verification_gate(workspace: Path, base_sha: str, junit: Path) -> GateResult:
-    pytest_check, counts, outcomes = run_pytest(workspace, junit)
-    checks = [pytest_check, run_ruff(workspace), run_contract(workspace),
-              check_integrity(workspace, base_sha, outcomes)]
+    pytest_check, counts, outcomes = _timed(run_pytest, workspace, junit)
+    checks = [pytest_check, _timed(run_ruff, workspace), _timed(run_contract, workspace),
+              _timed(check_integrity, workspace, base_sha, outcomes)]
     return GateResult(all(c.ok for c in checks), checks, counts)
 
 
@@ -195,7 +206,8 @@ def render(result: GateResult, header: str) -> str:
     """Raw evidence for 07-verification.txt (tool output, before any review)."""
     parts = [header, ""]
     for c in result.checks:
-        parts += [f"## {c.name}: {'PASS' if c.ok else 'FAIL'} ({c.summary})", c.output.rstrip(),
+        parts += [f"## {c.name}: {'PASS' if c.ok else 'FAIL'} ({c.summary}) [{c.seconds}s]",
+                  c.output.rstrip(),
                   ""]
     parts.append(f"RESULT: {'PASS' if result.passed else 'FAIL'}")
     return "\n".join(parts) + "\n"

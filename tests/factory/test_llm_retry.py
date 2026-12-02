@@ -280,4 +280,4 @@ def test_gemini_api_key_is_accepted(monkeypatch):
     config.ensure_api_key()
     import os
 
-    assert os.environ["GOOGLE_API_KEY"] == "test-not-a-real-key"
+    assert os.environ["GOOGLE_API_KEY"] == "test-not-a-real-key"  # pragma: allowlist secret

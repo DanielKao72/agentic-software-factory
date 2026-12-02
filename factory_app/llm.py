@@ -5,7 +5,11 @@
   through `on_retry` so the orchestrator can log it into the run.
 - `run_agent` executes one ADK agent in a brand-new in-memory session whose
   state contains only what the orchestrator passes in. No conversation is
-  shared between agents.
+  shared between agents. After OVERLOAD_SWITCH_AFTER consecutive 503s it moves
+  the agent to the next model of `config.fallback_models`, and logs the switch.
+- `pace_model_call` (an ADK before_model_callback) spaces requests to the same
+  model by MIN_REQUEST_INTERVAL_S, so a multi-step agent does not burst past
+  the free tier's per-minute quota.
 
 When retries are exhausted, `RateLimitExhausted` is raised. The orchestrator
 has already checkpointed the last completed step, so `factory resume CR-XXX`
@@ -29,7 +33,15 @@ T = TypeVar("T")
 
 
 class RateLimitExhausted(RuntimeError):
-    """Raised after RETRY_MAX_ATTEMPTS consecutive 429s; the run is resumable."""
+    """Raised after RETRY_MAX_ATTEMPTS consecutive 429s; the run is resumable.
+
+    `daily` marks a per-day quota; `model` is the model Google names in the error
+    (it may differ from the one requested when two models share a quota)."""
+
+    def __init__(self, message: str, *, daily: bool = False, model: str | None = None,
+                 quota: str = ""):
+        super().__init__(message)
+        self.daily, self.model, self.quota = daily, model, quota
 
 
 def _unwrap(exc: BaseException) -> BaseException:
@@ -95,9 +107,11 @@ def call_with_retry(
             quota = quota_id(exc) if kind == "429" else ""
             if "PerDay" in quota:  # waiting minutes cannot fix a daily quota: pause now
                 details = repr(getattr(_unwrap(exc), "details", ""))
-                model = re.search(r"'model': '([\w.-]+)'", details)
+                match = re.search(r"'model': '([\w.-]+)'", details)
+                model = match.group(1) if match else None
                 raise RateLimitExhausted(
-                    f"daily quota exhausted for {model.group(1) if model else 'model'} ({quota})"
+                    f"daily quota exhausted for {model or 'model'} ({quota})",
+                    daily=True, model=model, quota=quota,
                 ) from exc
             if attempt == attempts:
                 raise RateLimitExhausted(f"{kind} persisted after {attempts} attempts") from exc
@@ -107,6 +121,93 @@ def call_with_retry(
                           **({"quota": quota} if quota else {})})
             sleep(delay)
     raise AssertionError("unreachable")
+
+
+class ModelPacer:
+    """Keeps at least `interval` seconds between two requests to the same model."""
+
+    def __init__(
+        self,
+        interval: Callable[[], float] = lambda: config.MIN_REQUEST_INTERVAL_S,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], Any] = asyncio.sleep,
+    ):
+        self._interval, self._clock, self._sleep = interval, clock, sleep
+        self._last: dict[str, float] = {}
+
+    async def wait(self, model: str) -> float:
+        """Sleep until `model` may be called again; return the time waited."""
+        last = self._last.get(model)
+        delay = 0.0 if last is None else max(0.0, self._interval() - (self._clock() - last))
+        if delay:
+            await self._sleep(delay)
+        self._last[model] = self._clock()
+        return delay
+
+
+_PACER = ModelPacer()
+
+
+async def pace_model_call(callback_context: Any, llm_request: Any) -> None:
+    """ADK before_model_callback: wait for the model's slot; never alters the request."""
+    await _PACER.wait(str(getattr(llm_request, "model", None) or "default"))
+    return None
+
+
+# Models whose daily quota ran out in this process. A later `factory resume` starts
+# clean, which is right once the quota has reset.
+_EXHAUSTED: set[str] = set()
+
+
+class _ModelFallback:
+    """Moves an agent along its fallback chain: after N consecutive 503s on one model,
+    or at once when a model's daily quota is exhausted. Exhausted models are skipped."""
+
+    def __init__(self, agent: Any, on_retry: Callable[[dict], None] | None):
+        self.agent, self.on_retry = agent, on_retry
+        self.chain = [agent.model, *config.fallback_models(agent.model)]
+        self.overloads = 0
+
+    def _next_available(self) -> str | None:
+        current = self.chain.index(self.agent.model) if self.agent.model in self.chain else -1
+        return next((m for m in self.chain[current + 1:] if m not in _EXHAUSTED), None)
+
+    def _switch(self, info: dict) -> bool:
+        nxt = self._next_available()
+        if nxt is None:
+            return False
+        self.agent.model, self.overloads = nxt, 0
+        info["switched_to"] = nxt
+        return True
+
+    def _emit(self, info: dict) -> None:
+        if self.on_retry:
+            self.on_retry(info)
+
+    def __call__(self, info: dict) -> None:
+        """on_retry hook for call_with_retry (transient 429/503)."""
+        info = {**info, "model": self.agent.model}
+        self.overloads = self.overloads + 1 if info["error"] == "503" else 0
+        if self.overloads >= config.OVERLOAD_SWITCH_AFTER:
+            self._switch(info)
+        self._emit(info)
+
+    def skip_exhausted(self) -> None:
+        """Before the first call: never spend a request on a model known to be exhausted."""
+        if self.agent.model in _EXHAUSTED:
+            info = {"error": "429", "quota": "daily (already exhausted)",
+                    "model": self.agent.model}
+            if self._switch(info):
+                self._emit(info)
+
+    def switch_after_daily(self, exc: RateLimitExhausted) -> bool:
+        """Daily quota gone: mark the requested and the reported model, try the next one."""
+        info = {"error": "429", "quota": exc.quota, "model": self.agent.model}
+        _EXHAUSTED.update(m for m in (self.agent.model, exc.model) if m)
+        switched = self._switch(info)
+        if switched:
+            self._emit(info)
+        return switched
 
 
 @dataclass
@@ -123,12 +224,22 @@ def run_agent(
     initial_state: dict[str, Any] | None = None,
     on_retry: Callable[[dict], None] | None = None,
 ) -> AgentResult:
-    """Run one ADK agent in a fresh session (retrying the whole call on 429)."""
+    """Run one ADK agent in a fresh session (retrying the whole call on 429/503,
+    switching to a fallback model when the current one stays overloaded or its daily
+    quota runs out). Raises RateLimitExhausted only when no model is left."""
     config.ensure_api_key()
-    return call_with_retry(
-        lambda: _loop().run_until_complete(_run_once(agent, message, dict(initial_state or {}))),
-        on_retry=on_retry,
-    )
+    fallback = _ModelFallback(agent, on_retry)
+    fallback.skip_exhausted()
+    while True:
+        try:
+            return call_with_retry(
+                lambda: _loop().run_until_complete(
+                    _run_once(agent, message, dict(initial_state or {}))),
+                on_retry=fallback,
+            )
+        except RateLimitExhausted as exc:
+            if not (exc.daily and fallback.switch_after_daily(exc)):
+                raise
 
 
 _LOOP: asyncio.AbstractEventLoop | None = None

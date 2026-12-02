@@ -42,9 +42,26 @@ AGENT_MODELS: dict[str, str] = {
 }
 
 # --- Rate-limit wrapper (factory_app/llm.py) --------------------------------
-RETRY_MAX_ATTEMPTS = int(os.getenv("FACTORY_RETRY_MAX_ATTEMPTS", "6"))
+RETRY_MAX_ATTEMPTS = int(os.getenv("FACTORY_RETRY_MAX_ATTEMPTS", "8"))
 RETRY_BASE_DELAY_S = float(os.getenv("FACTORY_RETRY_BASE_DELAY_S", "2"))
-RETRY_MAX_DELAY_S = float(os.getenv("FACTORY_RETRY_MAX_DELAY_S", "60"))
+RETRY_MAX_DELAY_S = float(os.getenv("FACTORY_RETRY_MAX_DELAY_S", "90"))
+# Minimum gap between two requests to the SAME model (one agent run makes up to
+# MAX_AGENT_STEPS model calls back to back; 12s keeps each model at ~5 requests/minute).
+MIN_REQUEST_INTERVAL_S = float(os.getenv("FACTORY_MIN_REQUEST_INTERVAL_S", "12"))
+# After this many consecutive 503s on one model, the agent moves to the next fallback model.
+OVERLOAD_SWITCH_AFTER = int(os.getenv("FACTORY_OVERLOAD_SWITCH_AFTER", "2"))
+
+
+def fallback_models(model: str) -> list[str]:
+    """Models to try, in order, when `model` is overloaded (503).
+
+    FACTORY_FALLBACK_MODELS (comma-separated) overrides the default, which reuses only the
+    model IDs already configured above: no new, unverified IDs.
+    """
+    raw = os.getenv("FACTORY_FALLBACK_MODELS", "")
+    chain = [m.strip() for m in raw.split(",") if m.strip()] or [
+        FLASH_MODEL, CODING_MODEL, PLANNING_MODEL, LITE_MODEL]
+    return [m for m in dict.fromkeys(chain) if m != model]
 
 # --- Loop limits --------------------------------------------------------------
 MAX_FIX_ROUNDS = 2  # Gate 2 fix -> reverify -> re-review rounds, then NOT_READY

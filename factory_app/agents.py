@@ -5,6 +5,7 @@ from __future__ import annotations
 from google.adk.agents.llm_agent import LlmAgent
 
 from . import config
+from .llm import pace_model_call
 from .prompts import AGENTS, instruction_for, load_contract
 from .tools import TOOL_REGISTRY
 
@@ -34,6 +35,7 @@ def build_agent(agent: str) -> LlmAgent:
         instruction=lambda _ctx, _text=text: _text,
         tools=[TOOL_REGISTRY[t] for t in contract["allow"]],
         output_key=f"{agent}_report",
+        before_model_callback=pace_model_call,  # free-tier per-minute quota
     )
 
 

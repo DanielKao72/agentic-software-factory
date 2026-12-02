@@ -18,5 +18,5 @@ custom_metrics:
       Response: {response}
 
       Return JSON: {"score": <1|2|3|4|5>, "explanation": "<brief evidence-based explanation>"}
-    judge_model: gemini-3.8-flash
+    judge_model: gemini-3.6-flash
     judge_model_sampling_count: 1

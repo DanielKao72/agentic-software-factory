@@ -25,7 +25,7 @@ load_dotenv(REPO_ROOT / ".env", override=False)
 #   implementation/test analysis                          -> older Flash
 #   evidence consolidation                                -> Flash-Lite
 # The contracts name these symbols; the IDs live only here.
-FLASH_MODEL = os.getenv("FACTORY_MODEL", "gemini-3.8-flash")
+FLASH_MODEL = os.getenv("FACTORY_MODEL", "gemini-3.6-flash")
 PLANNING_MODEL = os.getenv("FACTORY_PLANNING_MODEL", "gemini-3.7-flash")
 CODING_MODEL = os.getenv("FACTORY_CODING_MODEL", "gemini-3.5-flash")
 LITE_MODEL = os.getenv("FACTORY_LITE_MODEL", "gemini-3.5-flash-lite")

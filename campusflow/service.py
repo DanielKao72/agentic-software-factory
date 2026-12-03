@@ -1,4 +1,5 @@
 from .errors import (
+    DuplicateRegistrationError,
     EventNotFoundError,
     InvalidEventError,
     RegistrationNotFoundError,
@@ -26,6 +27,10 @@ class CampusFlowService:
         event = self.repository.get_event(event_id)
         if event is None:
             raise EventNotFoundError(f"event {event_id} not found")
+        if self.repository.has_registration(event_id, user_id):
+            raise DuplicateRegistrationError(
+                f"user {user_id!r} is already registered for event {event_id}"
+            )
         active_count = self.repository.count_registrations(event_id)
         status = "ACTIVE" if active_count < event.capacity else "WAITLISTED"
         return self.repository.add_registration(event_id, user_id, status)

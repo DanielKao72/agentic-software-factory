@@ -12,8 +12,11 @@ from factory_app.orchestrator import Orchestrator, ScriptedRunner
 from factory_app.scanners import OUTPUT_FILES
 
 ROOT = Path(__file__).resolve().parents[2]
-PRODUCT_COPY = ["campusflow", "tests/product", "docs", "AGENTS.md", ".gitignore",
-                "pyproject.toml"]
+REPO_COPY = ["docs", "AGENTS.md", ".gitignore", "pyproject.toml"]
+# Frozen starter CampusFlow (campusflow/ + tests/product/). Factory tests script edits on
+# exact product lines, so they must not depend on what a CR does to the live product.
+# The ".txt" suffix keeps pytest, ruff and the integrity gate from treating it as code.
+BASELINE_PRODUCT = Path(__file__).parent / "baseline_product"
 
 
 def _git(repo: Path, *args: str) -> None:
@@ -23,13 +26,17 @@ def _git(repo: Path, *args: str) -> None:
 @pytest.fixture(scope="session")
 def repo_template(tmp_path_factory) -> Path:
     template = tmp_path_factory.mktemp("template") / "repo"
-    for rel in PRODUCT_COPY:
+    for rel in REPO_COPY:
         src, dst = ROOT / rel, template / rel
         if src.is_dir():
             shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__"))
         else:
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
+    for src in BASELINE_PRODUCT.rglob("*.txt"):
+        dst = (template / src.relative_to(BASELINE_PRODUCT)).with_suffix("")
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
     return template
 
 

@@ -19,6 +19,7 @@ class EventCreate(BaseModel):
     title: str
     capacity: int = Field(gt=0)
     owner_id: str
+    priority_user_ids: list[str] | None = None
 
 
 class RegistrationCreate(BaseModel):
@@ -32,7 +33,9 @@ def list_events():
 
 @app.post("/events", status_code=201)
 def create_event(payload: EventCreate):
-    return service.create_event(payload.title, payload.capacity, payload.owner_id)
+    return service.create_event(
+        payload.title, payload.capacity, payload.owner_id, payload.priority_user_ids
+    )
 
 
 @app.post("/events/{event_id}/registrations", status_code=201)

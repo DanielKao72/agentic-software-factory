@@ -8,7 +8,8 @@ from .domain import Event, Registration
 
 class SQLiteCampusFlowRepository:
     def __init__(self, db_path: str | Path = ":memory:") -> None:
-        self.connection = sqlite3.connect(str(db_path))
+        self.db_path = db_path
+        self.connection = sqlite3.connect(str(db_path), check_same_thread=False)
         self.connection.row_factory = sqlite3.Row
         self._create_schema()
 
@@ -28,17 +29,39 @@ class SQLiteCampusFlowRepository:
                 status TEXT NOT NULL DEFAULT 'ACTIVE',
                 FOREIGN KEY(event_id) REFERENCES events(id)
             );
+            CREATE TABLE IF NOT EXISTS event_priorities (
+                event_id INTEGER NOT NULL,
+                user_id TEXT NOT NULL,
+                PRIMARY KEY(event_id, user_id),
+                FOREIGN KEY(event_id) REFERENCES events(id)
+            );
             """
         )
         self.connection.commit()
 
-    def create_event(self, title: str, capacity: int, owner_id: str) -> Event:
+    def create_event(
+        self,
+        title: str,
+        capacity: int,
+        owner_id: str,
+        priority_user_ids: list[str] | None = None,
+    ) -> Event:
         cursor = self.connection.execute(
             "INSERT INTO events(title, capacity, owner_id) VALUES (?, ?, ?)",
             (title, capacity, owner_id),
         )
+        event_id = int(cursor.lastrowid)
+        if priority_user_ids:
+            seen = set()
+            for uid in priority_user_ids:
+                if uid not in seen:
+                    seen.add(uid)
+                    self.connection.execute(
+                        "INSERT OR IGNORE INTO event_priorities(event_id, user_id) VALUES (?, ?)",
+                        (event_id, uid),
+                    )
         self.connection.commit()
-        return Event(int(cursor.lastrowid), title, capacity, owner_id)
+        return Event(event_id, title, capacity, owner_id)
 
     def get_event(self, event_id: int) -> Event | None:
         row = self.connection.execute(
@@ -57,7 +80,6 @@ class SQLiteCampusFlowRepository:
     def add_registration(
         self, event_id: int, user_id: str, status: str = "ACTIVE"
     ) -> Registration:
-        # Deliberate starter gap: duplicate registration is currently possible.
         self.connection.execute(
             "INSERT INTO registrations(event_id, user_id, status) VALUES (?, ?, ?)",
             (event_id, user_id, status),
@@ -98,22 +120,41 @@ class SQLiteCampusFlowRepository:
         self.connection.commit()
         return cursor.rowcount > 0
 
+    def get_priority_user_ids(self, event_id: int) -> set[str]:
+        rows = self.connection.execute(
+            "SELECT user_id FROM event_priorities WHERE event_id = ?",
+            (event_id,),
+        ).fetchall()
+        return {r["user_id"] for r in rows}
+
     def promote_next_waitlisted(self, event_id: int) -> Registration | None:
-        row = self.connection.execute(
+        priority_users = self.get_priority_user_ids(event_id)
+        rows = self.connection.execute(
             "SELECT id, event_id, user_id FROM registrations "
             "WHERE event_id = ? AND status = 'WAITLISTED' "
-            "ORDER BY id ASC LIMIT 1",
+            "ORDER BY id ASC",
             (event_id,),
-        ).fetchone()
-        if row is None:
+        ).fetchall()
+        if not rows:
             return None
-        reg_id = row["id"]
+
+        # Find first priority user in FIFO order, or absolute first
+        # (FIFO) if no priority users in waitlist
+        chosen_row = None
+        for r in rows:
+            if r["user_id"] in priority_users:
+                chosen_row = r
+                break
+        if chosen_row is None:
+            chosen_row = rows[0]
+
+        reg_id = chosen_row["id"]
         self.connection.execute(
             "UPDATE registrations SET status = 'ACTIVE' WHERE id = ?",
             (reg_id,),
         )
         self.connection.commit()
-        return Registration(row["event_id"], row["user_id"], "ACTIVE")
+        return Registration(chosen_row["event_id"], chosen_row["user_id"], "ACTIVE")
 
     def list_registrations(self, event_id: int) -> list[Registration]:
         rows = self.connection.execute(

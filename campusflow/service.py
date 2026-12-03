@@ -11,14 +11,22 @@ class CampusFlowService:
     def __init__(self, repository: SQLiteCampusFlowRepository) -> None:
         self.repository = repository
 
-    def create_event(self, title: str, capacity: int, owner_id: str):
+    def create_event(
+        self,
+        title: str,
+        capacity: int,
+        owner_id: str,
+        priority_user_ids: list[str] | None = None,
+    ):
         if not title.strip():
             raise InvalidEventError("title is required")
         if capacity <= 0:
             raise InvalidEventError("capacity must be greater than zero")
         if not owner_id.strip():
             raise InvalidEventError("owner_id is required")
-        return self.repository.create_event(title.strip(), capacity, owner_id.strip())
+        return self.repository.create_event(
+            title.strip(), capacity, owner_id.strip(), priority_user_ids
+        )
 
     def list_events(self):
         return self.repository.list_events()

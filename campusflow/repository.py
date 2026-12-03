@@ -8,7 +8,6 @@ from .domain import Event, Registration
 
 class SQLiteCampusFlowRepository:
     def __init__(self, db_path: str | Path = ":memory:") -> None:
-        self.db_path = db_path
         self.connection = sqlite3.connect(str(db_path), check_same_thread=False)
         self.connection.row_factory = sqlite3.Row
         self._create_schema()
@@ -138,8 +137,6 @@ class SQLiteCampusFlowRepository:
         if not rows:
             return None
 
-        # Find first priority user in FIFO order, or absolute first
-        # (FIFO) if no priority users in waitlist
         chosen_row = None
         for r in rows:
             if r["user_id"] in priority_users:

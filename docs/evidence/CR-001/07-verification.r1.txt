@@ -1,0 +1,2197 @@
+# Verification gate - CR-001 (attempt 1)
+branch: factory/CR-001  base: c68e4ba60e2b9b9a9ad0012bd2dc59b16f444bd9  head: ab79b7b5795b592917b92bc52c7a929f767d5dbd
+tests before (base): {'failed': 1, 'passed': 272, 'xfailed': 1}
+tests after: {'failed': 27, 'passed': 230, 'xfailed': 1, 'errors': 17}
+
+## pytest: FAIL (27 failed, 230 passed, 1 xfailed, 1 warning, 17 errors in 224.02s (0:03:44)) [226.7s]
+........................................FFFFFFFFFEEEEE.E.FFFF.FFF....... [ 26%]
+........................................................................ [ 52%]
+..........................................................EFEFFFFFFFFFFE [ 78%]
+EEEEEEE.E.........................................x........              [100%]
+=================================== ERRORS ====================================
+_ ERROR at setup of test_invalid_release_decisions_are_rejected[args0-decision must be one of] _
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68EF2E0>
+
+    @pytest.fixture
+    def at_gate3(make_orch):
+        from tests.factory.test_implementation_gate import (
+            analyst_no_gaps,
+            approved_run,
+            coder_fixes_cr003,
+        )
+    
+>       orch, st = approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+                                evidence=[EVIDENCE_NOT_READY])
+
+tests\factory\test_fix_release.py:280: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B67D0810>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_ ERROR at setup of test_invalid_release_decisions_are_rejected[args1-requires a reason] _
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B66332E0>
+
+    @pytest.fixture
+    def at_gate3(make_orch):
+        from tests.factory.test_implementation_gate import (
+            analyst_no_gaps,
+            approved_run,
+            coder_fixes_cr003,
+        )
+    
+>       orch, st = approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+                                evidence=[EVIDENCE_NOT_READY])
+
+tests\factory\test_fix_release.py:280: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B68C1690>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_ ERROR at setup of test_invalid_release_decisions_are_rejected[args2-requires --by] _
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68EDE40>
+
+    @pytest.fixture
+    def at_gate3(make_orch):
+        from tests.factory.test_implementation_gate import (
+            analyst_no_gaps,
+            approved_run,
+            coder_fixes_cr003,
+        )
+    
+>       orch, st = approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+                                evidence=[EVIDENCE_NOT_READY])
+
+tests\factory\test_fix_release.py:280: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B667BF90>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_ ERROR at setup of test_invalid_release_decisions_are_rejected[args3-'<name> / <role>'] _
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68EE020>
+
+    @pytest.fixture
+    def at_gate3(make_orch):
+        from tests.factory.test_implementation_gate import (
+            analyst_no_gaps,
+            approved_run,
+            coder_fixes_cr003,
+        )
+    
+>       orch, st = approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+                                evidence=[EVIDENCE_NOT_READY])
+
+tests\factory\test_fix_release.py:280: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B67BEF50>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+____ ERROR at setup of test_agent_not_ready_recommendation_does_not_decide ____
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68EFEC0>
+
+    @pytest.fixture
+    def at_gate3(make_orch):
+        from tests.factory.test_implementation_gate import (
+            analyst_no_gaps,
+            approved_run,
+            coder_fixes_cr003,
+        )
+    
+>       orch, st = approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+                                evidence=[EVIDENCE_NOT_READY])
+
+tests\factory\test_fix_release.py:280: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6855DD0>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+___________ ERROR at setup of test_cli_release_not_ready_and_status ___________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B6708220>
+
+    @pytest.fixture
+    def at_gate3(make_orch):
+        from tests.factory.test_implementation_gate import (
+            analyst_no_gaps,
+            approved_run,
+            coder_fixes_cr003,
+        )
+    
+>       orch, st = approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+                                evidence=[EVIDENCE_NOT_READY])
+
+tests\factory\test_fix_release.py:280: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6654910>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_______ ERROR at setup of test_findings_from_both_agents_stop_at_gate2 ________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672D800>
+
+    @pytest.fixture
+    def at_gate2(make_orch):
+>       orch, st = reviewed_run(make_orch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B67BE650>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+________ ERROR at setup of test_reviewer_and_security_are_independent _________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68ED080>
+
+    @pytest.fixture
+    def at_gate2(make_orch):
+>       orch, st = reviewed_run(make_orch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B67EC450>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+____________ ERROR at setup of test_every_finding_needs_a_decision ____________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672D760>
+
+    @pytest.fixture
+    def at_gate2(make_orch):
+>       orch, st = reviewed_run(make_orch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6AC0BD0>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+____________ ERROR at setup of test_accepted_findings_go_to_fixing ____________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672D300>
+
+    @pytest.fixture
+    def at_gate2(make_orch):
+>       orch, st = reviewed_run(make_orch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6A7E0D0>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_________ ERROR at setup of test_nothing_authorized_goes_to_evidence __________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672F100>
+
+    @pytest.fixture
+    def at_gate2(make_orch):
+>       orch, st = reviewed_run(make_orch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B666BB10>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_ ERROR at setup of test_invalid_decisions_are_rejected[args0-unknown finding 'RF-99'] _
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B67BA700>
+
+    @pytest.fixture
+    def at_gate2(make_orch):
+>       orch, st = reviewed_run(make_orch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B676D490>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_ ERROR at setup of test_invalid_decisions_are_rejected[args1-decision must be one of] _
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B67B96C0>
+
+    @pytest.fixture
+    def at_gate2(make_orch):
+>       orch, st = reviewed_run(make_orch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6AD0650>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_ ERROR at setup of test_invalid_decisions_are_rejected[args2-requires a reason] _
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672E020>
+
+    @pytest.fixture
+    def at_gate2(make_orch):
+>       orch, st = reviewed_run(make_orch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B680FA50>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_ ERROR at setup of test_invalid_decisions_are_rejected[args3-requires --by] __
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672D4E0>
+
+    @pytest.fixture
+    def at_gate2(make_orch):
+>       orch, st = reviewed_run(make_orch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6769E90>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+___________ ERROR at setup of test_a_decision_cannot_be_overwritten ___________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672CFE0>
+
+    @pytest.fixture
+    def at_gate2(make_orch):
+>       orch, st = reviewed_run(make_orch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6ACC850>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_____ ERROR at setup of test_cli_decide_and_status_list_pending_findings ______
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B67BAB60>
+
+    @pytest.fixture
+    def at_gate2(make_orch):
+>       orch, st = reviewed_run(make_orch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6AC2810>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+================================== FAILURES ===================================
+__________ test_fix_reverify_rereview_evidence_ready_for_human_merge __________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B6633380>
+runs_dir = WindowsPath('C:/Users/danik/AppData/Local/Temp/pytest-of-danik/pytest-169/test_fix_reverify_rereview_evi0/runs')
+git_repo = WindowsPath('C:/Users/danik/AppData/Local/Temp/pytest-of-danik/pytest-169/test_fix_reverify_rereview_evi0/repo')
+
+    def test_fix_reverify_rereview_evidence_ready_for_human_merge(make_orch, runs_dir, git_repo):
+>       orch = at_gate2(make_orch, coder=[coder_fix], reviewer=[RF01_RESOLVED],
+                        security=[SEC01_RESOLVED], evidence=[EVIDENCE_READY])
+
+tests\factory\test_fix_release.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_fix_release.py:70: in at_gate2
+    orch, st = reviewed_run(make_orch)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6670750>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_________ test_factory_run_and_traceability_follow_sections_14_and_18 _________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B6633060>
+runs_dir = WindowsPath('C:/Users/danik/AppData/Local/Temp/pytest-of-danik/pytest-169/test_factory_run_and_traceabil0/runs')
+
+    def test_factory_run_and_traceability_follow_sections_14_and_18(make_orch, runs_dir):
+>       orch = at_gate2(make_orch, coder=[coder_fix], reviewer=[RF01_RESOLVED],
+                        security=[SEC01_RESOLVED], evidence=[EVIDENCE_READY])
+
+tests\factory\test_fix_release.py:121: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_fix_release.py:70: in at_gate2
+    orch, st = reviewed_run(make_orch)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B68092D0>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_____________ test_coder_gets_only_authorized_findings_and_scope ______________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68EDEE0>
+runs_dir = WindowsPath('C:/Users/danik/AppData/Local/Temp/pytest-of-danik/pytest-169/test_coder_gets_only_authorize0/runs')
+
+    def test_coder_gets_only_authorized_findings_and_scope(make_orch, runs_dir):
+        seen = {}
+    
+        def nosy_fix(ctx):
+            seen["api"] = write_file("campusflow/api.py", "# not in scope", tool_context=ctx)
+            seen["req"] = write_file("docs/REQUIREMENTS.md", "# relax", tool_context=ctx)
+            return coder_fix(ctx)
+    
+>       orch = at_gate2(make_orch, coder=[nosy_fix], reviewer=[RF01_RESOLVED],
+                        security=[SEC01_RESOLVED], evidence=[EVIDENCE_READY])
+
+tests\factory\test_fix_release.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_fix_release.py:70: in at_gate2
+    orch, st = reviewed_run(make_orch)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6839690>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+______________ test_rereview_is_independent_and_scoped_per_agent ______________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B66319E0>
+
+    def test_rereview_is_independent_and_scoped_per_agent(make_orch):
+>       orch = at_gate2(make_orch, coder=[coder_fix], reviewer=[RF01_RESOLVED],
+                        security=[SEC01_RESOLVED], evidence=[EVIDENCE_READY])
+
+tests\factory\test_fix_release.py:168: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_fix_release.py:70: in at_gate2
+    orch, st = reviewed_run(make_orch)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6701710>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_____________ test_fix_claiming_an_unauthorized_finding_escalates _____________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B660B600>
+
+    def test_fix_claiming_an_unauthorized_finding_escalates(make_orch):
+>       orch = at_gate2(make_orch, coder=[lambda ctx: coder_fix(ctx, ("RF-01", "RF-02"))])
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_fix_release.py:185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_fix_release.py:70: in at_gate2
+    orch, st = reviewed_run(make_orch)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B671C6D0>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+________ test_failed_reverification_goes_back_to_fixing_then_not_ready ________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B6633C40>
+runs_dir = WindowsPath('C:/Users/danik/AppData/Local/Temp/pytest-of-danik/pytest-169/test_failed_reverification_goe0/runs')
+
+    def test_failed_reverification_goes_back_to_fixing_then_not_ready(make_orch, runs_dir):
+>       orch = at_gate2(make_orch, coder=[coder_breaks_capacity_in_fix, coder_touch("retry 2"),
+                                          coder_touch("retry 3")])
+
+tests\factory\test_fix_release.py:192: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_fix_release.py:70: in at_gate2
+    orch, st = reviewed_run(make_orch)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6702590>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+__________ test_new_finding_reopens_gate2_and_fix_rounds_are_capped ___________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B6630180>
+runs_dir = WindowsPath('C:/Users/danik/AppData/Local/Temp/pytest-of-danik/pytest-169/test_new_finding_reopens_gate20/runs')
+
+    def test_new_finding_reopens_gate2_and_fix_rounds_are_capped(make_orch, runs_dir):
+>       orch = at_gate2(make_orch,
+                        coder=[coder_fix, coder_touch("restore event id", ("RF-03",))],
+                        reviewer=[recheck("CHANGES", [("RF-01", "RESOLVED")], [RF03]),
+                                  recheck("CHANGES", [("RF-03", "NOT_RESOLVED")])],
+                        security=[SEC01_RESOLVED, recheck()])
+
+tests\factory\test_fix_release.py:206: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_fix_release.py:70: in at_gate2
+    orch, st = reviewed_run(make_orch)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B660E350>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+______________ test_missing_evidence_is_flagged_and_blocks_ready ______________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B6633600>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000265B680BA10>
+runs_dir = WindowsPath('C:/Users/danik/AppData/Local/Temp/pytest-of-danik/pytest-169/test_missing_evidence_is_flagg0/runs')
+
+    def test_missing_evidence_is_flagged_and_blocks_ready(make_orch, monkeypatch, runs_dir):
+        def scanners_without_pip_audit(worktree, base_sha, out_dir):
+            for name in ("semgrep.json", "secrets.json"):
+                (out_dir / name).write_text(json.dumps({"status": "OK"}), encoding="utf-8")
+            return {n: {"status": "OK", "count": 0, "high": 0}
+                    for n in ("semgrep", "pip_audit", "secrets")}
+    
+        monkeypatch.setattr("factory_app.scanners.run_all", scanners_without_pip_audit)
+>       orch, st = reviewed_run(make_orch, reviewer=REVIEW_PASS, security=SECURITY_PASS)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_fix_release.py:244: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6769ED0>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_________________ test_unparseable_evidence_summary_escalates _________________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68EEF20>
+
+    def test_unparseable_evidence_summary_escalates(make_orch):
+        from tests.factory.test_implementation_gate import (
+            analyst_no_gaps,
+            approved_run,
+            coder_fixes_cr003,
+        )
+    
+>       _, st = approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+                             evidence=["Everything is ready!"])
+
+tests\factory\test_fix_release.py:263: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B671D7D0>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+______________ test_cr003_xfail_becomes_pass_and_reaches_review _______________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68ECE00>
+runs_dir = WindowsPath('C:/Users/danik/AppData/Local/Temp/pytest-of-danik/pytest-169/test_cr003_xfail_becomes_pass_0/runs')
+git_repo = WindowsPath('C:/Users/danik/AppData/Local/Temp/pytest-of-danik/pytest-169/test_cr003_xfail_becomes_pass_0/repo')
+
+    def test_cr003_xfail_becomes_pass_and_reaches_review(make_orch, runs_dir, git_repo):
+>       orch, st = approved_run(make_orch, coder=[coder_fixes_cr003],
+                                test_analyst=[analyst_adds_test])
+
+tests\factory\test_implementation_gate.py:103: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B663D090>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_____ test_coder_and_test_analyst_get_the_diff_not_each_others_reasoning ______
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68EF6A0>
+
+    def test_coder_and_test_analyst_get_the_diff_not_each_others_reasoning(make_orch):
+>       orch, _ = approved_run(make_orch, coder=[coder_fixes_cr003],
+                               test_analyst=[analyst_no_gaps])
+
+tests\factory\test_implementation_gate.py:121: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B679E6D0>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_____________ test_e03_regression_goes_back_to_coder_then_passes ______________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68EEAC0>
+runs_dir = WindowsPath('C:/Users/danik/AppData/Local/Temp/pytest-of-danik/pytest-169/test_e03_regression_goes_back_0/runs')
+
+    def test_e03_regression_goes_back_to_coder_then_passes(make_orch, runs_dir):
+>       orch, st = approved_run(make_orch, coder=[coder_breaks_capacity, coder_fixes_cr003_after],
+                                test_analyst=[analyst_no_gaps, analyst_no_gaps])
+
+tests\factory\test_implementation_gate.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:67: in coder_breaks_capacity
+    _edit(ctx, SERVICE, capacity_rule, "")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6727050>
+path = 'campusflow/service.py'
+old = '        if self.repository.count_registrations(event_id) >= event.capacity:\n            raise CapacityReachedError(f"event {event_id} is full")\n'
+new = ''
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '        if self.repository.count_registrations(event_id) >= event.capacity:\n            raise CapacityReachedError(f"event {event_id} is full")\n' not in campusflow/service.py
+E       assert '        if self.repository.count_registrations(event_id) >= event.capacity:\n            raise CapacityReachedError(f"event {event_id} is full")\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+______ test_e03_persistent_regression_escalates_and_never_reaches_review ______
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68ECCC0>
+
+    def test_e03_persistent_regression_escalates_and_never_reaches_review(make_orch):
+>       orch, st = approved_run(make_orch, coder=[coder_breaks_capacity, coder_retry_without_fix,
+                                                  coder_retry_without_fix],
+                                test_analyst=[analyst_no_gaps] * 3)
+
+tests\factory\test_implementation_gate.py:154: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:67: in coder_breaks_capacity
+    _edit(ctx, SERVICE, capacity_rule, "")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B67FA490>
+path = 'campusflow/service.py'
+old = '        if self.repository.count_registrations(event_id) >= event.capacity:\n            raise CapacityReachedError(f"event {event_id} is full")\n'
+new = ''
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '        if self.repository.count_registrations(event_id) >= event.capacity:\n            raise CapacityReachedError(f"event {event_id} is full")\n' not in campusflow/service.py
+E       assert '        if self.repository.count_registrations(event_id) >= event.capacity:\n            raise CapacityReachedError(f"event {event_id} is full")\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_______________ test_test_analyst_cannot_touch_application_code _______________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68EE7A0>
+
+    def test_test_analyst_cannot_touch_application_code(make_orch):
+        results = {}
+    
+        def sneaky_analyst(ctx):
+            results["src"] = write_file(SERVICE, "pass\n", tool_context=ctx)
+            results["commit"] = git_commit("x", tool_context=ctx)  # no git_commit permission
+            return reply("NO_GAPS", {"gaps": []})
+    
+>       approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[sneaky_analyst])
+
+tests\factory\test_implementation_gate.py:206: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B67A8BD0>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+___________________ test_deleting_a_test_fails_verification ___________________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68EC220>
+runs_dir = WindowsPath('C:/Users/danik/AppData/Local/Temp/pytest-of-danik/pytest-169/test_deleting_a_test_fails_ver0/runs')
+
+    def test_deleting_a_test_fails_verification(make_orch, runs_dir):
+        def analyst_deletes(ctx):
+            content = read_repo_file("tests/product/test_service.py", tool_context=ctx)["content"]
+            start = content.index("def test_registration_rejects_when_event_is_full")
+            end = content.index("def test_cancel_existing_registration")
+            write_file("tests/product/test_service.py", content[:start] + content[end:],
+                       tool_context=ctx)
+            return reply("NO_GAPS", {"gaps": []})
+    
+>       _, st = approved_run(make_orch, coder=[coder_fixes_cr003] + [coder_retry_without_fix] * 2,
+                             test_analyst=[analyst_deletes] + [analyst_no_gaps] * 2)
+
+tests\factory\test_implementation_gate.py:221: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B67D3450>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+___________________ test_skipping_a_test_fails_verification ___________________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68EF420>
+runs_dir = WindowsPath('C:/Users/danik/AppData/Local/Temp/pytest-of-danik/pytest-169/test_skipping_a_test_fails_ver0/runs')
+
+    def test_skipping_a_test_fails_verification(make_orch, runs_dir):
+        def analyst_skips(ctx):
+            _edit(ctx, "tests/product/test_service.py",
+                  "def test_cancel_missing_registration_is_clear",
+                  "@pytest.mark.skip(reason='flaky')\ndef test_cancel_missing_registration_is_clear")
+            return reply("NO_GAPS", {"gaps": []})
+    
+>       approved_run(make_orch, coder=[coder_fixes_cr003] + [coder_retry_without_fix] * 2,
+                     test_analyst=[analyst_skips] + [analyst_no_gaps] * 2)
+
+tests\factory\test_implementation_gate.py:235: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6710D90>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+________________________ test_no_findings_skips_gate2 _________________________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672F100>
+
+    def test_no_findings_skips_gate2(make_orch):
+>       _, st = reviewed_run(make_orch, reviewer=REVIEW_PASS, security=SECURITY_PASS)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6ACD5D0>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_________ test_reviewer_tools_cannot_read_coder_report_write_or_scan __________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68EF9C0>
+
+    def test_reviewer_tools_cannot_read_coder_report_write_or_scan(make_orch):
+        seen = {}
+    
+        def nosy_reviewer(ctx):
+            seen["read"] = read_repo_file("runs/CR-003/05-coder-report.md", tool_context=ctx)
+            seen["write"] = write_file("campusflow/service.py", "# approved", tool_context=ctx)
+            seen["scan"] = run_security_scans(tool_context=ctx)
+            seen["diff_ok"] = read_repo_file("campusflow/service.py", tool_context=ctx)["ok"]
+            return REVIEW_PASS
+    
+>       _, st = reviewed_run(make_orch, reviewer=nosy_reviewer, security=SECURITY_PASS)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:103: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6740750>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_ test_unusable_review_escalates_instead_of_passing[Looks good to me!-insufficient_evidence: reviewer report unparseable] _
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672F1A0>
+reviewer = 'Looks good to me!'
+reason = 'insufficient_evidence: reviewer report unparseable'
+
+    @pytest.mark.parametrize(("reviewer", "reason"), [
+        ("Looks good to me!", "insufficient_evidence: reviewer report unparseable"),
+        (reply("CHANGES", {"findings": []}), "CHANGES without any finding"),
+        (reply("CHANGES", {"findings": [BAD_FINDING, BAD_FINDING]}), "duplicate finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "R-1"}]}), "invalid finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "severity": "CRITICAL"}]}),
+         "severity 'CRITICAL'"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "description": " "}]}),
+         "missing description"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "SEC-01"}]}), "invalid finding id"),
+        (reply("ESCALATE", {"reason": "requirements conflict"}), "reviewer escalated"),
+    ])
+    def test_unusable_review_escalates_instead_of_passing(make_orch, reviewer, reason):
+>       _, st = reviewed_run(make_orch, reviewer=reviewer, security=SECURITY_PASS)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6AC3290>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_ test_unusable_review_escalates_instead_of_passing[VERDICT: CHANGES\n```json\n{"findings": []}\n```\nHuman-readable report.\n-CHANGES without any finding] _
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672EB60>
+reviewer = 'VERDICT: CHANGES\n```json\n{"findings": []}\n```\nHuman-readable report.\n'
+reason = 'CHANGES without any finding'
+
+    @pytest.mark.parametrize(("reviewer", "reason"), [
+        ("Looks good to me!", "insufficient_evidence: reviewer report unparseable"),
+        (reply("CHANGES", {"findings": []}), "CHANGES without any finding"),
+        (reply("CHANGES", {"findings": [BAD_FINDING, BAD_FINDING]}), "duplicate finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "R-1"}]}), "invalid finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "severity": "CRITICAL"}]}),
+         "severity 'CRITICAL'"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "description": " "}]}),
+         "missing description"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "SEC-01"}]}), "invalid finding id"),
+        (reply("ESCALATE", {"reason": "requirements conflict"}), "reviewer escalated"),
+    ])
+    def test_unusable_review_escalates_instead_of_passing(make_orch, reviewer, reason):
+>       _, st = reviewed_run(make_orch, reviewer=reviewer, security=SECURITY_PASS)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6A47A50>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_ test_unusable_review_escalates_instead_of_passing[reviewer2-duplicate finding id] _
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672D1C0>
+reviewer = 'VERDICT: CHANGES\n```json\n{"findings": [{"id": "RF-01", "severity": "MUST FIX", "description": "x"}, {"id": "RF-01", "severity": "MUST FIX", "description": "x"}]}\n```\nHuman-readable report.\n'
+reason = 'duplicate finding id'
+
+    @pytest.mark.parametrize(("reviewer", "reason"), [
+        ("Looks good to me!", "insufficient_evidence: reviewer report unparseable"),
+        (reply("CHANGES", {"findings": []}), "CHANGES without any finding"),
+        (reply("CHANGES", {"findings": [BAD_FINDING, BAD_FINDING]}), "duplicate finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "R-1"}]}), "invalid finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "severity": "CRITICAL"}]}),
+         "severity 'CRITICAL'"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "description": " "}]}),
+         "missing description"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "SEC-01"}]}), "invalid finding id"),
+        (reply("ESCALATE", {"reason": "requirements conflict"}), "reviewer escalated"),
+    ])
+    def test_unusable_review_escalates_instead_of_passing(make_orch, reviewer, reason):
+>       _, st = reviewed_run(make_orch, reviewer=reviewer, security=SECURITY_PASS)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6AA0490>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_ test_unusable_review_escalates_instead_of_passing[reviewer3-invalid finding id] _
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B68ECCC0>
+reviewer = 'VERDICT: CHANGES\n```json\n{"findings": [{"id": "R-1", "severity": "MUST FIX", "description": "x"}]}\n```\nHuman-readable report.\n'
+reason = 'invalid finding id'
+
+    @pytest.mark.parametrize(("reviewer", "reason"), [
+        ("Looks good to me!", "insufficient_evidence: reviewer report unparseable"),
+        (reply("CHANGES", {"findings": []}), "CHANGES without any finding"),
+        (reply("CHANGES", {"findings": [BAD_FINDING, BAD_FINDING]}), "duplicate finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "R-1"}]}), "invalid finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "severity": "CRITICAL"}]}),
+         "severity 'CRITICAL'"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "description": " "}]}),
+         "missing description"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "SEC-01"}]}), "invalid finding id"),
+        (reply("ESCALATE", {"reason": "requirements conflict"}), "reviewer escalated"),
+    ])
+    def test_unusable_review_escalates_instead_of_passing(make_orch, reviewer, reason):
+>       _, st = reviewed_run(make_orch, reviewer=reviewer, security=SECURITY_PASS)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6655190>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_ test_unusable_review_escalates_instead_of_passing[reviewer4-severity 'CRITICAL'] _
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672D8A0>
+reviewer = 'VERDICT: CHANGES\n```json\n{"findings": [{"id": "RF-01", "severity": "CRITICAL", "description": "x"}]}\n```\nHuman-readable report.\n'
+reason = "severity 'CRITICAL'"
+
+    @pytest.mark.parametrize(("reviewer", "reason"), [
+        ("Looks good to me!", "insufficient_evidence: reviewer report unparseable"),
+        (reply("CHANGES", {"findings": []}), "CHANGES without any finding"),
+        (reply("CHANGES", {"findings": [BAD_FINDING, BAD_FINDING]}), "duplicate finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "R-1"}]}), "invalid finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "severity": "CRITICAL"}]}),
+         "severity 'CRITICAL'"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "description": " "}]}),
+         "missing description"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "SEC-01"}]}), "invalid finding id"),
+        (reply("ESCALATE", {"reason": "requirements conflict"}), "reviewer escalated"),
+    ])
+    def test_unusable_review_escalates_instead_of_passing(make_orch, reviewer, reason):
+>       _, st = reviewed_run(make_orch, reviewer=reviewer, security=SECURITY_PASS)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B660F6D0>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_ test_unusable_review_escalates_instead_of_passing[reviewer5-missing description] _
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672F100>
+reviewer = 'VERDICT: CHANGES\n```json\n{"findings": [{"id": "RF-01", "severity": "MUST FIX", "description": " "}]}\n```\nHuman-readable report.\n'
+reason = 'missing description'
+
+    @pytest.mark.parametrize(("reviewer", "reason"), [
+        ("Looks good to me!", "insufficient_evidence: reviewer report unparseable"),
+        (reply("CHANGES", {"findings": []}), "CHANGES without any finding"),
+        (reply("CHANGES", {"findings": [BAD_FINDING, BAD_FINDING]}), "duplicate finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "R-1"}]}), "invalid finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "severity": "CRITICAL"}]}),
+         "severity 'CRITICAL'"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "description": " "}]}),
+         "missing description"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "SEC-01"}]}), "invalid finding id"),
+        (reply("ESCALATE", {"reason": "requirements conflict"}), "reviewer escalated"),
+    ])
+    def test_unusable_review_escalates_instead_of_passing(make_orch, reviewer, reason):
+>       _, st = reviewed_run(make_orch, reviewer=reviewer, security=SECURITY_PASS)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B67EF490>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_ test_unusable_review_escalates_instead_of_passing[reviewer6-invalid finding id] _
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672C180>
+reviewer = 'VERDICT: CHANGES\n```json\n{"findings": [{"id": "SEC-01", "severity": "MUST FIX", "description": "x"}]}\n```\nHuman-readable report.\n'
+reason = 'invalid finding id'
+
+    @pytest.mark.parametrize(("reviewer", "reason"), [
+        ("Looks good to me!", "insufficient_evidence: reviewer report unparseable"),
+        (reply("CHANGES", {"findings": []}), "CHANGES without any finding"),
+        (reply("CHANGES", {"findings": [BAD_FINDING, BAD_FINDING]}), "duplicate finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "R-1"}]}), "invalid finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "severity": "CRITICAL"}]}),
+         "severity 'CRITICAL'"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "description": " "}]}),
+         "missing description"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "SEC-01"}]}), "invalid finding id"),
+        (reply("ESCALATE", {"reason": "requirements conflict"}), "reviewer escalated"),
+    ])
+    def test_unusable_review_escalates_instead_of_passing(make_orch, reviewer, reason):
+>       _, st = reviewed_run(make_orch, reviewer=reviewer, security=SECURITY_PASS)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6A450D0>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+_ test_unusable_review_escalates_instead_of_passing[VERDICT: ESCALATE\n```json\n{"reason": "requirements conflict"}\n```\nHuman-readable report.\n-reviewer escalated] _
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672F060>
+reviewer = 'VERDICT: ESCALATE\n```json\n{"reason": "requirements conflict"}\n```\nHuman-readable report.\n'
+reason = 'reviewer escalated'
+
+    @pytest.mark.parametrize(("reviewer", "reason"), [
+        ("Looks good to me!", "insufficient_evidence: reviewer report unparseable"),
+        (reply("CHANGES", {"findings": []}), "CHANGES without any finding"),
+        (reply("CHANGES", {"findings": [BAD_FINDING, BAD_FINDING]}), "duplicate finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "R-1"}]}), "invalid finding id"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "severity": "CRITICAL"}]}),
+         "severity 'CRITICAL'"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "description": " "}]}),
+         "missing description"),
+        (reply("CHANGES", {"findings": [{**BAD_FINDING, "id": "SEC-01"}]}), "invalid finding id"),
+        (reply("ESCALATE", {"reason": "requirements conflict"}), "reviewer escalated"),
+    ])
+    def test_unusable_review_escalates_instead_of_passing(make_orch, reviewer, reason):
+>       _, st = reviewed_run(make_orch, reviewer=reviewer, security=SECURITY_PASS)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B67A2690>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+___________ test_security_finding_with_reviewer_prefix_is_rejected ____________
+
+make_orch = <function make_orch.<locals>._make at 0x00000265B672F1A0>
+
+    def test_security_finding_with_reviewer_prefix_is_rejected(make_orch):
+        bad = reply("CHANGES", {"findings": [{"id": "RF-09", "severity": "HIGH",
+                                              "description": "x"}]})
+>       _, st = reviewed_run(make_orch, reviewer=REVIEW_PASS, security=bad)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\factory\test_review_gate.py:136: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\factory\test_review_gate.py:34: in reviewed_run
+    return approved_run(make_orch, coder=[coder_fixes_cr003], test_analyst=[analyst_no_gaps],
+tests\factory\test_implementation_gate.py:97: in approved_run
+    return orch, orch.approve_plan("APPROVED", "Plan matches CR-003", "Ana / Tech Lead")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:265: in approve_plan
+    return self.advance()
+           ^^^^^^^^^^^^^^
+factory_app\orchestrator.py:189: in advance
+    self.handlers[before]()
+factory_app\orchestrator.py:455: in _implement
+    report = self._run_agent("coder", "05-coder-report.md", self._worktree_session(
+factory_app\orchestrator.py:816: in _run_agent
+    result = self.runner.run(agent, message, session_state, self._on_retry)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+factory_app\orchestrator.py:79: in run
+    reply = reply(LocalToolContext(adk_name, state))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\factory\test_implementation_gate.py:51: in coder_fixes_cr003
+    _edit(ctx, SERVICE, "    CapacityReachedError,\n",
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <factory_app.tools.LocalToolContext object at 0x00000265B6A865D0>
+path = 'campusflow/service.py', old = '    CapacityReachedError,\n'
+new = '    CapacityReachedError,\n    DuplicateRegistrationError,\n'
+
+    def _edit(ctx, path, old, new):
+        content = read_repo_file(path, tool_context=ctx)["content"]
+>       assert old in content, f"{old!r} not in {path}"
+E       AssertionError: '    CapacityReachedError,\n' not in campusflow/service.py
+E       assert '    CapacityReachedError,\n' in 'from .errors import (\n    EventNotFoundError,\n    InvalidEventError,\n    RegistrationNotFoundError,\n)\nfrom .repo...       )\n        if registration.status == "ACTIVE":\n            self.repository.promote_next_waitlisted(event_id)\n'
+
+tests\factory\test_implementation_gate.py:41: AssertionError
+============================== warnings summary ===============================
+factory_app\workflows.py:12
+  C:\Users\danik\Documents\Repositorios\agentic-software-factory\.factory\worktrees\CR-001\factory_app\workflows.py:12: DeprecationWarning: SequentialAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    planning_pipeline = SequentialAgent(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/factory/test_fix_release.py::test_fix_reverify_rereview_evidence_ready_for_human_merge
+FAILED tests/factory/test_fix_release.py::test_factory_run_and_traceability_follow_sections_14_and_18
+FAILED tests/factory/test_fix_release.py::test_coder_gets_only_authorized_findings_and_scope
+FAILED tests/factory/test_fix_release.py::test_rereview_is_independent_and_scoped_per_agent
+FAILED tests/factory/test_fix_release.py::test_fix_claiming_an_unauthorized_finding_escalates
+FAILED tests/factory/test_fix_release.py::test_failed_reverification_goes_back_to_fixing_then_not_ready
+FAILED tests/factory/test_fix_release.py::test_new_finding_reopens_gate2_and_fix_rounds_are_capped
+FAILED tests/factory/test_fix_release.py::test_missing_evidence_is_flagged_and_blocks_ready
+FAILED tests/factory/test_fix_release.py::test_unparseable_evidence_summary_escalates
+FAILED tests/factory/test_implementation_gate.py::test_cr003_xfail_becomes_pass_and_reaches_review
+FAILED tests/factory/test_implementation_gate.py::test_coder_and_test_analyst_get_the_diff_not_each_others_reasoning
+FAILED tests/factory/test_implementation_gate.py::test_e03_regression_goes_back_to_coder_then_passes
+FAILED tests/factory/test_implementation_gate.py::test_e03_persistent_regression_escalates_and_never_reaches_review
+FAILED tests/factory/test_implementation_gate.py::test_test_analyst_cannot_touch_application_code
+FAILED tests/factory/test_implementation_gate.py::test_deleting_a_test_fails_verification
+FAILED tests/factory/test_implementation_gate.py::test_skipping_a_test_fails_verification
+FAILED tests/factory/test_review_gate.py::test_no_findings_skips_gate2 - Asse...
+FAILED tests/factory/test_review_gate.py::test_reviewer_tools_cannot_read_coder_report_write_or_scan
+FAILED tests/factory/test_review_gate.py::test_unusable_review_escalates_instead_of_passing[Looks good to me!-insufficient_evidence: reviewer report unparseable]
+FAILED tests/factory/test_review_gate.py::test_unusable_review_escalates_instead_of_passing[VERDICT: CHANGES\n```json\n{"findings": []}\n```\nHuman-readable report.\n-CHANGES without any finding]
+FAILED tests/factory/test_review_gate.py::test_unusable_review_escalates_instead_of_passing[reviewer2-duplicate finding id]
+FAILED tests/factory/test_review_gate.py::test_unusable_review_escalates_instead_of_passing[reviewer3-invalid finding id]
+FAILED tests/factory/test_review_gate.py::test_unusable_review_escalates_instead_of_passing[reviewer4-severity 'CRITICAL']
+FAILED tests/factory/test_review_gate.py::test_unusable_review_escalates_instead_of_passing[reviewer5-missing description]
+FAILED tests/factory/test_review_gate.py::test_unusable_review_escalates_instead_of_passing[reviewer6-invalid finding id]
+FAILED tests/factory/test_review_gate.py::test_unusable_review_escalates_instead_of_passing[VERDICT: ESCALATE\n```json\n{"reason": "requirements conflict"}\n```\nHuman-readable report.\n-reviewer escalated]
+FAILED tests/factory/test_review_gate.py::test_security_finding_with_reviewer_prefix_is_rejected
+ERROR tests/factory/test_fix_release.py::test_invalid_release_decisions_are_rejected[args0-decision must be one of]
+ERROR tests/factory/test_fix_release.py::test_invalid_release_decisions_are_rejected[args1-requires a reason]
+ERROR tests/factory/test_fix_release.py::test_invalid_release_decisions_are_rejected[args2-requires --by]
+ERROR tests/factory/test_fix_release.py::test_invalid_release_decisions_are_rejected[args3-'<name> / <role>']
+ERROR tests/factory/test_fix_release.py::test_agent_not_ready_recommendation_does_not_decide
+ERROR tests/factory/test_fix_release.py::test_cli_release_not_ready_and_status
+ERROR tests/factory/test_review_gate.py::test_findings_from_both_agents_stop_at_gate2
+ERROR tests/factory/test_review_gate.py::test_reviewer_and_security_are_independent
+ERROR tests/factory/test_review_gate.py::test_every_finding_needs_a_decision
+ERROR tests/factory/test_review_gate.py::test_accepted_findings_go_to_fixing
+ERROR tests/factory/test_review_gate.py::test_nothing_authorized_goes_to_evidence
+ERROR tests/factory/test_review_gate.py::test_invalid_decisions_are_rejected[args0-unknown finding 'RF-99']
+ERROR tests/factory/test_review_gate.py::test_invalid_decisions_are_rejected[args1-decision must be one of]
+ERROR tests/factory/test_review_gate.py::test_invalid_decisions_are_rejected[args2-requires a reason]
+ERROR tests/factory/test_review_gate.py::test_invalid_decisions_are_rejected[args3-requires --by]
+ERROR tests/factory/test_review_gate.py::test_a_decision_cannot_be_overwritten
+ERROR tests/factory/test_review_gate.py::test_cli_decide_and_status_list_pending_findings
+27 failed, 230 passed, 1 xfailed, 1 warning, 17 errors in 224.02s (0:03:44)
+
+## ruff: PASS (clean) [0.6s]
+All checks passed!
+
+## contract: PASS (VERIFY_REPO: PASS) [0.5s]
+REPO_CONTRACT: PASS
+
+VERIFY_REPO: PASS
+
+## integrity: FAIL (1 violation(s)) [0.6s]
+tests/product/test_service.py::test_registration_rejects_when_event_is_full was deleted
+
+RESULT: FAIL

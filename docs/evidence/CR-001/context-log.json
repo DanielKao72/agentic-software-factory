@@ -1,0 +1,371 @@
+[
+  {
+    "at": "2026-12-01T23:45:58+00:00",
+    "agent": "intake",
+    "status": "INTAKE_PENDING",
+    "provided_files": [
+      "docs/REQUIREMENTS.md",
+      "docs/SPEC.md",
+      "docs/ARCHITECTURE.md",
+      "docs/REPO_MAP.md",
+      "runs/CR-001/00-change-request.md"
+    ],
+    "tool_calls": [
+      {
+        "agent": "intake",
+        "tool": "list_repo_files",
+        "target": "*",
+        "ok": true
+      },
+      {
+        "agent": "intake",
+        "tool": "read_repo_file",
+        "target": "change_requests/CR-001-waitlist.md",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "at": "2026-12-01T23:51:11+00:00",
+    "agent": "planner",
+    "status": "PLANNING",
+    "provided_files": [
+      "docs/REQUIREMENTS.md",
+      "docs/SPEC.md",
+      "docs/ARCHITECTURE.md",
+      "docs/REPO_MAP.md",
+      "runs/CR-001/00-change-request.md",
+      "runs/CR-001/01-intake-report.md"
+    ],
+    "tool_calls": [
+      {
+        "agent": "planner",
+        "tool": "list_repo_files",
+        "target": "campusflow/",
+        "ok": true
+      },
+      {
+        "agent": "planner",
+        "tool": "list_repo_files",
+        "target": "tests/",
+        "ok": true
+      },
+      {
+        "agent": "planner",
+        "tool": "read_repo_file",
+        "target": "campusflow/domain.py",
+        "ok": true
+      },
+      {
+        "agent": "planner",
+        "tool": "read_repo_file",
+        "target": "campusflow/repository.py",
+        "ok": true
+      },
+      {
+        "agent": "planner",
+        "tool": "read_repo_file",
+        "target": "campusflow/service.py",
+        "ok": true
+      },
+      {
+        "agent": "planner",
+        "tool": "read_repo_file",
+        "target": "campusflow/errors.py",
+        "ok": true
+      },
+      {
+        "agent": "planner",
+        "tool": "read_repo_file",
+        "target": "campusflow/api.py",
+        "ok": true
+      },
+      {
+        "agent": "planner",
+        "tool": "read_repo_file",
+        "target": "tests/product/test_service.py",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "at": "2026-12-01T23:58:48+00:00",
+    "agent": "planner",
+    "status": "PLANNING",
+    "provided_files": [
+      "docs/REQUIREMENTS.md",
+      "docs/SPEC.md",
+      "docs/ARCHITECTURE.md",
+      "docs/REPO_MAP.md",
+      "runs/CR-001/00-change-request.md",
+      "runs/CR-001/01-intake-report.md",
+      "runs/CR-001/04-human-plan-approval.md"
+    ],
+    "tool_calls": [
+      {
+        "agent": "planner",
+        "tool": "list_repo_files",
+        "target": "*",
+        "ok": true
+      },
+      {
+        "agent": "planner",
+        "tool": "read_repo_file",
+        "target": "campusflow/domain.py",
+        "ok": true
+      },
+      {
+        "agent": "planner",
+        "tool": "read_repo_file",
+        "target": "campusflow/repository.py",
+        "ok": true
+      },
+      {
+        "agent": "planner",
+        "tool": "read_repo_file",
+        "target": "campusflow/service.py",
+        "ok": true
+      },
+      {
+        "agent": "planner",
+        "tool": "read_repo_file",
+        "target": "campusflow/api.py",
+        "ok": true
+      },
+      {
+        "agent": "planner",
+        "tool": "read_repo_file",
+        "target": "tests/product/test_service.py",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "at": "2026-12-03T05:37:48+00:00",
+    "agent": "coder",
+    "status": "IMPLEMENTING",
+    "provided_files": [
+      "docs/REQUIREMENTS.md",
+      "docs/SPEC.md",
+      "docs/ARCHITECTURE.md",
+      "docs/REPO_MAP.md",
+      "runs/CR-001/00-change-request.md",
+      "runs/CR-001/03-implementation-plan.md",
+      "runs/CR-001/04-human-plan-approval.md"
+    ],
+    "tool_calls": [
+      {
+        "agent": "coder",
+        "tool": "list_repo_files",
+        "target": "*",
+        "ok": true
+      },
+      {
+        "agent": "coder",
+        "tool": "read_repo_file",
+        "target": "campusflow/domain.py",
+        "ok": true
+      },
+      {
+        "agent": "coder",
+        "tool": "read_repo_file",
+        "target": "campusflow/repository.py",
+        "ok": true
+      },
+      {
+        "agent": "coder",
+        "tool": "read_repo_file",
+        "target": "campusflow/service.py",
+        "ok": true
+      },
+      {
+        "agent": "coder",
+        "tool": "read_repo_file",
+        "target": "campusflow/api.py",
+        "ok": true
+      },
+      {
+        "agent": "coder",
+        "tool": "read_repo_file",
+        "target": "tests/product/test_service.py",
+        "ok": true
+      },
+      {
+        "agent": "coder",
+        "tool": "run_verification",
+        "target": "pytest+ruff",
+        "ok": true
+      },
+      {
+        "agent": "coder",
+        "tool": "git_commit",
+        "target": "ab79b7b5795b",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "at": "2026-12-03T05:57:35+00:00",
+    "agent": "test_analyst",
+    "status": "TEST_ANALYSIS",
+    "provided_files": [
+      "docs/REQUIREMENTS.md",
+      "docs/SPEC.md",
+      "runs/CR-001/00-change-request.md",
+      "runs/CR-001/03-implementation-plan.md",
+      "git diff main...factory/CR-001"
+    ],
+    "tool_calls": [
+      {
+        "agent": "test_analyst",
+        "tool": "run_verification",
+        "target": "pytest+ruff",
+        "ok": true
+      },
+      {
+        "agent": "test_analyst",
+        "tool": "search_repo",
+        "target": "test_register @ *",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "at": "2026-12-03T07:00:00+00:00",
+    "agent": "coder",
+    "status": "IMPLEMENTING",
+    "provided_files": [
+      "docs/REQUIREMENTS.md",
+      "docs/SPEC.md",
+      "docs/ARCHITECTURE.md",
+      "docs/REPO_MAP.md",
+      "runs/CR-001/00-change-request.md",
+      "runs/CR-001/03-implementation-plan.md",
+      "runs/CR-001/04-human-plan-approval.md",
+      "runs/CR-001/07-verification.txt",
+      "runs/CR-001/human-interventions.md"
+    ],
+    "tool_calls": [
+      {
+        "agent": "coder",
+        "tool": "search_repo",
+        "target": "test_registration_rejects_when_event_is_full @ *",
+        "ok": true
+      },
+      {
+        "agent": "coder",
+        "tool": "search_repo",
+        "target": "test_ @ tests/product/",
+        "ok": true
+      },
+      {
+        "agent": "coder",
+        "tool": "read_repo_file",
+        "target": "tests/product/test_service.py",
+        "ok": true
+      },
+      {
+        "agent": "coder",
+        "tool": "write_file",
+        "target": "tests/product/test_service.py",
+        "ok": true
+      },
+      {
+        "agent": "coder",
+        "tool": "run_verification",
+        "target": "pytest+ruff",
+        "ok": true
+      },
+      {
+        "agent": "coder",
+        "tool": "git_commit",
+        "target": "8372d7567f8c",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "at": "2026-12-03T07:09:04+00:00",
+    "agent": "test_analyst",
+    "status": "TEST_ANALYSIS",
+    "provided_files": [
+      "docs/REQUIREMENTS.md",
+      "docs/SPEC.md",
+      "runs/CR-001/00-change-request.md",
+      "runs/CR-001/03-implementation-plan.md",
+      "git diff main...factory/CR-001"
+    ],
+    "tool_calls": [
+      {
+        "agent": "test_analyst",
+        "tool": "run_verification",
+        "target": "pytest+ruff",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "at": "2026-12-03T07:19:06+00:00",
+    "agent": "reviewer",
+    "status": "REVIEWING",
+    "provided_files": [
+      "docs/REQUIREMENTS.md",
+      "docs/SPEC.md",
+      "docs/ARCHITECTURE.md",
+      "runs/CR-001/00-change-request.md",
+      "runs/CR-001/03-implementation-plan.md",
+      "git diff main...factory/CR-001",
+      "runs/CR-001/07-verification.txt"
+    ],
+    "tool_calls": []
+  },
+  {
+    "at": "2026-12-03T07:22:14+00:00",
+    "agent": "security",
+    "status": "REVIEWING",
+    "provided_files": [
+      "docs/REQUIREMENTS.md",
+      "docs/ARCHITECTURE.md",
+      "runs/CR-001/00-change-request.md",
+      "git diff main...factory/CR-001",
+      "runs/CR-001/07-verification.txt",
+      "runs/CR-001/semgrep.json",
+      "runs/CR-001/pip-audit.json",
+      "runs/CR-001/secrets.json"
+    ],
+    "tool_calls": [
+      {
+        "agent": "security",
+        "tool": "run_security_scans",
+        "target": "semgrep+pip-audit+secrets",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "at": "2026-12-03T07:22:27+00:00",
+    "agent": "evidence",
+    "status": "CONSOLIDATING_EVIDENCE",
+    "provided_files": [
+      "runs/CR-001/00-change-request.md",
+      "runs/CR-001/01-intake-report.md",
+      "runs/CR-001/03-implementation-plan.md",
+      "runs/CR-001/03-implementation-plan.r1.md",
+      "runs/CR-001/04-human-plan-approval.md",
+      "runs/CR-001/05-coder-report.md",
+      "runs/CR-001/05-coder-report.r1.md",
+      "runs/CR-001/06-test-analysis.md",
+      "runs/CR-001/06-test-analysis.r1.md",
+      "runs/CR-001/08-review-report.md",
+      "runs/CR-001/09-security-report.md",
+      "runs/CR-001/human-interventions.md",
+      "runs/CR-001/traceability.md",
+      "runs/CR-001/07-verification.r1.txt",
+      "runs/CR-001/07-verification.txt",
+      "runs/CR-001/factory-state.json",
+      "runs/CR-001/findings.json",
+      "runs/CR-001/factory-run.json"
+    ],
+    "tool_calls": []
+  }
+]

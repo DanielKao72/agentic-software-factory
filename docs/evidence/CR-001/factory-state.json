@@ -1,0 +1,258 @@
+{
+  "change_id": "CR-001",
+  "created_at": "2026-12-01T22:46:14+00:00",
+  "updated_at": "2026-12-03T07:31:53+00:00",
+  "branch": "factory/CR-001",
+  "base_branch": "main",
+  "status": "READY_FOR_HUMAN_MERGE",
+  "status_reason": "Release Manager: READY",
+  "escalated_from": "VERIFY_FAILED",
+  "fix_round": 0,
+  "max_fix_rounds": 2,
+  "iterations": 0,
+  "requirements": "APPROVED",
+  "plan": "APPROVED",
+  "implementation": "COMPLETE",
+  "test_analysis": "COMPLETE",
+  "verification": {
+    "status": "PASS",
+    "tests": 274,
+    "failed": 0,
+    "xfailed": 1,
+    "lint": "PASS",
+    "integrity": "PASS",
+    "failing_checks": [],
+    "tests_before": {
+      "failed": 1,
+      "passed": 272,
+      "xfailed": 1
+    },
+    "attempt": 2
+  },
+  "review": {
+    "status": "pass",
+    "must_fix": 0,
+    "should_fix": 0,
+    "optional": 0
+  },
+  "security": {
+    "status": "pass",
+    "high": 0,
+    "medium": 0,
+    "scanners": {
+      "semgrep": {
+        "status": "OK",
+        "count": 0,
+        "high": 0
+      },
+      "pip_audit": {
+        "status": "OK",
+        "count": 0,
+        "high": 0
+      },
+      "secrets": {
+        "status": "OK",
+        "count": 0,
+        "high": 0
+      }
+    },
+    "low": 0
+  },
+  "human_gates": {
+    "requirements": "APPROVED",
+    "plan": "APPROVED",
+    "review": "NOT_NEEDED",
+    "release": "READY"
+  },
+  "decisions": [
+    {
+      "gate": "plan",
+      "decision": "MODIFIED",
+      "reason": "Alcance y archivos correctos. Fijar dise\u00f1o: (1) columna status ACTIVE|WAITLISTED en registrations; FIFO por id autoincremental. (2) La capacidad cuenta solo ACTIVE. (3) Solo la cancelaci\u00f3n de un ACTIVE promueve al primer WAITLISTED; cancelar un WAITLISTED solo lo elimina. (4) register devuelve el status y la API lo incluye en la respuesta 201. (5) Reemplazar test_registration_rejects_when_event_is_full por el test de waitlist: CR-001 cambia AC-03.3 explicitamente, no es debilitar tests. (6) Fuera de alcance: duplicados (CR-003) y docs/SPEC.md.",
+      "by": "Daniel Kao / Tech Lead",
+      "at": "2026-12-01T23:56:31+00:00",
+      "plan_sha256": "156b83a625f720fb8ed2009022e569b7b1aac94db2e08ff38be252e34acdc186",
+      "files_to_touch": [
+        "campusflow/domain.py",
+        "campusflow/repository.py",
+        "campusflow/service.py",
+        "campusflow/api.py",
+        "tests/product/test_service.py"
+      ]
+    },
+    {
+      "gate": "plan",
+      "decision": "APPROVED",
+      "reason": "El plan incorpora los puntos 1 a 6 del MODIFIED y cubre AC-CR001.1 a AC-CR001.5. Aclaraciones: (a) agregar un test de que cancelar un WAITLISTED lo elimina sin promover a nadie; (b) la decision de promover va en Service, Repository solo consulta y actualiza; (c) no corregir duplicados ni modificar tests/product/test_known_gaps.py, es CR-003; (d) migrar bases de datos existentes queda fuera de alcance, riesgo aceptado.",
+      "by": "Daniel Kao / Product Owner + Tech Lead",
+      "name": "Daniel Kao",
+      "role": "Product Owner + Tech Lead",
+      "at": "2026-12-03T04:11:39+00:00",
+      "plan_sha256": "bf9ddbc3a231647212aa63629176335ea59a96835a997ae860b9baf0560a9d74",
+      "files_to_touch": [
+        "campusflow/domain.py",
+        "campusflow/repository.py",
+        "campusflow/service.py",
+        "campusflow/api.py",
+        "tests/product/test_service.py"
+      ]
+    },
+    {
+      "gate": "rework",
+      "decision": "REWORK",
+      "reason": "Conserva el codigo de ab79b7b. Unico cambio: en tests/product/test_service.py, renombra test_waitlist_behavior a test_registration_rejects_when_event_is_full y conserva todos sus asserts. Esta nota reemplaza el punto 5 de Gate 1: el control de integridad no permite borrar ese nombre. No cambies nada mas. El commit humano 88ce8a7 corrige los tests de la factory fuera del plan del CR; es intencional, no lo reviertas. Corre run_verification, haz commit y entrega el reporte.",
+      "by": "Daniel Kao / Tech Lead",
+      "name": "Daniel Kao",
+      "role": "Tech Lead",
+      "at": "2026-12-03T06:48:25+00:00"
+    },
+    {
+      "gate": "release",
+      "decision": "READY",
+      "reason": "Verificacion PASS con 274 tests y sin hallazgos. Riesgos aceptados: (1) con registros duplicados, cancelar libera dos lugares y promueve solo a uno, y alguien nuevo puede saltarse la fila; queda para CR-003; (2) bases de datos existentes no se migran; (3) test_registration_rejects_when_event_is_full conserva su nombre por el control de integridad; (4) no hay test automatico de la API; (5) Reviewer y Security usaron flash-lite. El commit 88ce8a7 corrige tests de la factory fuera del plan, es intencional.",
+      "by": "Frida Pineda / Release Manager",
+      "name": "Frida Pineda",
+      "role": "Release Manager",
+      "at": "2026-12-03T07:31:52+00:00"
+    }
+  ],
+  "metrics": {
+    "llm_calls": 44,
+    "rate_limit_retries": 12,
+    "overload_retries": 44,
+    "human_interventions": 4,
+    "coder_review_iterations": 0
+  },
+  "history": [
+    {
+      "at": "2026-12-01T23:45:58+00:00",
+      "from": "INTAKE_PENDING",
+      "to": "PLANNING",
+      "reason": "intake: PROCEED"
+    },
+    {
+      "at": "2026-12-01T23:51:11+00:00",
+      "from": "PLANNING",
+      "to": "WAITING_PLAN_APPROVAL",
+      "reason": "plan with 3 task(s) ready"
+    },
+    {
+      "at": "2026-12-01T23:56:31+00:00",
+      "from": "WAITING_PLAN_APPROVAL",
+      "to": "PLANNING",
+      "reason": "re-plan with Tech Lead modifications"
+    },
+    {
+      "at": "2026-12-01T23:58:48+00:00",
+      "from": "PLANNING",
+      "to": "WAITING_PLAN_APPROVAL",
+      "reason": "plan with 4 task(s) ready"
+    },
+    {
+      "at": "2026-12-03T04:11:39+00:00",
+      "from": "WAITING_PLAN_APPROVAL",
+      "to": "IMPLEMENTING",
+      "reason": "plan approved by a human"
+    },
+    {
+      "at": "2026-12-03T05:37:48+00:00",
+      "from": "IMPLEMENTING",
+      "to": "TEST_ANALYSIS",
+      "reason": "coder attempt 3 committed"
+    },
+    {
+      "at": "2026-12-03T05:57:35+00:00",
+      "from": "TEST_ANALYSIS",
+      "to": "VERIFYING",
+      "reason": "test analysis NO_GAPS"
+    },
+    {
+      "at": "2026-12-03T06:01:23+00:00",
+      "from": "VERIFYING",
+      "to": "VERIFY_FAILED",
+      "reason": "verification FAIL: pytest, integrity"
+    },
+    {
+      "at": "2026-12-03T06:01:24+00:00",
+      "from": "VERIFY_FAILED",
+      "to": "WAITING_HUMAN",
+      "reason": "verification failed after 3 Coder attempts"
+    },
+    {
+      "at": "2026-12-03T06:48:25+00:00",
+      "from": "WAITING_HUMAN",
+      "to": "IMPLEMENTING",
+      "reason": "human rework: Conserva el codigo de ab79b7b. Unico cambio: en tests/product/test_service.py, renombra test_waitlist_behavior a test_re"
+    },
+    {
+      "at": "2026-12-03T07:00:00+00:00",
+      "from": "IMPLEMENTING",
+      "to": "TEST_ANALYSIS",
+      "reason": "coder attempt 1 committed"
+    },
+    {
+      "at": "2026-12-03T07:09:04+00:00",
+      "from": "TEST_ANALYSIS",
+      "to": "VERIFYING",
+      "reason": "test analysis NO_GAPS"
+    },
+    {
+      "at": "2026-12-03T07:17:36+00:00",
+      "from": "VERIFYING",
+      "to": "REVIEWING",
+      "reason": "verification PASS"
+    },
+    {
+      "at": "2026-12-03T07:22:14+00:00",
+      "from": "REVIEWING",
+      "to": "CONSOLIDATING_EVIDENCE",
+      "reason": "review and security: no findings"
+    },
+    {
+      "at": "2026-12-03T07:22:27+00:00",
+      "from": "CONSOLIDATING_EVIDENCE",
+      "to": "WAITING_RELEASE_DECISION",
+      "reason": "evidence consolidated (missing: 0; agent recommends READY)"
+    },
+    {
+      "at": "2026-12-03T07:31:53+00:00",
+      "from": "WAITING_RELEASE_DECISION",
+      "to": "READY_FOR_HUMAN_MERGE",
+      "reason": "Release Manager: READY"
+    }
+  ],
+  "plan_files": [
+    "campusflow/domain.py",
+    "campusflow/repository.py",
+    "campusflow/service.py",
+    "campusflow/api.py",
+    "tests/product/test_service.py"
+  ],
+  "plan_tasks": [
+    "TASK-01",
+    "TASK-02",
+    "TASK-03",
+    "TASK-04"
+  ],
+  "approved_plan_sha256": "bf9ddbc3a231647212aa63629176335ea59a96835a997ae860b9baf0560a9d74",
+  "base_commit": "c68e4ba60e2b9b9a9ad0012bd2dc59b16f444bd9",
+  "tests_before": {
+    "failed": 1,
+    "passed": 272,
+    "xfailed": 1
+  },
+  "implementation_attempts": 1,
+  "head_commit": "8372d7567f8cc554df60100d0a2ed52fdaedd2ce",
+  "verify_attempts": 2,
+  "findings": [],
+  "evidence": {
+    "summary": "14-evidence-summary.md",
+    "traceability": "traceability.md",
+    "run_summary": "factory-run.json",
+    "status": "CONSOLIDATED",
+    "missing": [],
+    "agent_recommendation": "READY",
+    "agent_disagrees": false,
+    "agent_omitted_missing": []
+  }
+}

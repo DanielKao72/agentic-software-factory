@@ -1,0 +1,157 @@
+{
+  "change_id": "CR-001",
+  "status": "READY_FOR_HUMAN_MERGE",
+  "requirements": "APPROVED",
+  "plan": "APPROVED",
+  "implementation": "COMPLETE",
+  "test_analysis": "COMPLETE",
+  "verification": {
+    "status": "PASS",
+    "tests": 274,
+    "failed": 0,
+    "lint": "PASS",
+    "integrity": "PASS",
+    "tests_before": {
+      "failed": 1,
+      "passed": 272,
+      "xfailed": 1
+    },
+    "source": "07-verification.txt"
+  },
+  "review": {
+    "status": "PASS",
+    "must_fix": 0,
+    "should_fix": 0,
+    "optional": 0
+  },
+  "security": {
+    "status": "PASS",
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "scanners": {
+      "semgrep": {
+        "status": "OK",
+        "count": 0,
+        "high": 0
+      },
+      "pip_audit": {
+        "status": "OK",
+        "count": 0,
+        "high": 0
+      },
+      "secrets": {
+        "status": "OK",
+        "count": 0,
+        "high": 0
+      }
+    },
+    "rescan": {}
+  },
+  "evidence": {
+    "summary": "14-evidence-summary.md",
+    "traceability": "traceability.md",
+    "run_summary": "factory-run.json",
+    "status": "CONSOLIDATED",
+    "missing": [],
+    "agent_recommendation": "READY",
+    "agent_disagrees": false,
+    "agent_omitted_missing": []
+  },
+  "human_gates": {
+    "product_owner": "APPROVED",
+    "tech_lead": "APPROVED",
+    "reviewer": "NOT_NEEDED",
+    "release_manager": "READY"
+  },
+  "branch": "factory/CR-001",
+  "base_commit": "c68e4ba60e2b9b9a9ad0012bd2dc59b16f444bd9",
+  "head_commit": "8372d7567f8cc554df60100d0a2ed52fdaedd2ce",
+  "changed_files": [
+    "campusflow/api.py",
+    "campusflow/domain.py",
+    "campusflow/repository.py",
+    "campusflow/service.py",
+    "tests/factory/baseline_product/campusflow/__init__.py.txt",
+    "tests/factory/baseline_product/campusflow/api.py.txt",
+    "tests/factory/baseline_product/campusflow/domain.py.txt",
+    "tests/factory/baseline_product/campusflow/errors.py.txt",
+    "tests/factory/baseline_product/campusflow/repository.py.txt",
+    "tests/factory/baseline_product/campusflow/service.py.txt",
+    "tests/factory/baseline_product/tests/product/test_known_gaps.py.txt",
+    "tests/factory/baseline_product/tests/product/test_service.py.txt",
+    "tests/factory/conftest.py",
+    "tests/product/test_service.py"
+  ],
+  "fix_rounds": {
+    "used": 0,
+    "max": 2
+  },
+  "findings": [],
+  "decisions": [
+    {
+      "gate": "plan",
+      "decision": "MODIFIED",
+      "by": "Daniel Kao / Tech Lead",
+      "at": "2026-12-01T23:56:31+00:00",
+      "reason": "Alcance y archivos correctos. Fijar dise\u00f1o: (1) columna status ACTIVE|WAITLISTED en registrations; FIFO por id autoincremental. (2) La capacidad cuenta solo ACTIVE. (3) Solo la cancelaci\u00f3n de un ACTIVE promueve al primer WAITLISTED; cancelar un WAITLISTED solo lo elimina. (4) register devuelve el status y la API lo incluye en la respuesta 201. (5) Reemplazar test_registration_rejects_when_event_is_full por el test de waitlist: CR-001 cambia AC-03.3 explicitamente, no es debilitar tests. (6) Fuera de alcance: duplicados (CR-003) y docs/SPEC.md."
+    },
+    {
+      "gate": "plan",
+      "decision": "APPROVED",
+      "by": "Daniel Kao / Product Owner + Tech Lead",
+      "at": "2026-12-03T04:11:39+00:00",
+      "reason": "El plan incorpora los puntos 1 a 6 del MODIFIED y cubre AC-CR001.1 a AC-CR001.5. Aclaraciones: (a) agregar un test de que cancelar un WAITLISTED lo elimina sin promover a nadie; (b) la decision de promover va en Service, Repository solo consulta y actualiza; (c) no corregir duplicados ni modificar tests/product/test_known_gaps.py, es CR-003; (d) migrar bases de datos existentes queda fuera de alcance, riesgo aceptado."
+    },
+    {
+      "gate": "rework",
+      "decision": "REWORK",
+      "by": "Daniel Kao / Tech Lead",
+      "at": "2026-12-03T06:48:25+00:00",
+      "reason": "Conserva el codigo de ab79b7b. Unico cambio: en tests/product/test_service.py, renombra test_waitlist_behavior a test_registration_rejects_when_event_is_full y conserva todos sus asserts. Esta nota reemplaza el punto 5 de Gate 1: el control de integridad no permite borrar ese nombre. No cambies nada mas. El commit humano 88ce8a7 corrige los tests de la factory fuera del plan del CR; es intencional, no lo reviertas. Corre run_verification, haz commit y entrega el reporte."
+    },
+    {
+      "gate": "release",
+      "decision": "READY",
+      "by": "Frida Pineda / Release Manager",
+      "at": "2026-12-03T07:31:52+00:00",
+      "reason": "Verificacion PASS con 274 tests y sin hallazgos. Riesgos aceptados: (1) con registros duplicados, cancelar libera dos lugares y promueve solo a uno, y alguien nuevo puede saltarse la fila; queda para CR-003; (2) bases de datos existentes no se migran; (3) test_registration_rejects_when_event_is_full conserva su nombre por el control de integridad; (4) no hay test automatico de la API; (5) Reviewer y Security usaron flash-lite. El commit 88ce8a7 corrige tests de la factory fuera del plan, es intencional."
+    }
+  ],
+  "metrics": {
+    "llm_calls": 44,
+    "rate_limit_retries": 12,
+    "overload_retries": 44,
+    "human_interventions": 4,
+    "coder_review_iterations": 0
+  },
+  "artifacts": {
+    "00-change-request.md": "66f068bfde3226152d26991bbe75a458302173a3f3e70b7393599a90dce044d4",
+    "01-intake-report.md": "7eb934b03b2705805ce9ad9f9a1bc6183acd0dc4a4c39c31e96eac00829035e8",
+    "03-implementation-plan.md": "bf9ddbc3a231647212aa63629176335ea59a96835a997ae860b9baf0560a9d74",
+    "03-implementation-plan.r1.md": "156b83a625f720fb8ed2009022e569b7b1aac94db2e08ff38be252e34acdc186",
+    "04-human-plan-approval.md": "c3395d89f423042d8d02803440657eacb9cb02270498444d64a84d5933240d65",
+    "05-coder-report.md": "ba4e79316cea059b5092d99eabd69b75c3c1662530969540bec3bc528ff463a9",
+    "05-coder-report.r1.md": "cd7cb6fa0ba126d711a3a511429f51cde83f594e35cd494a807f76c7adb35a2f",
+    "06-test-analysis.md": "a6af8825cf3f661f7610947ba0a3bd1361b44816bbb4a84a09686df4f3a93bd9",
+    "06-test-analysis.r1.md": "bc523c3ba031aece8d2de2069f0f7e74ad7cf14ebf530129a1064dee80ad1886",
+    "07-junit-base.xml": "b2531cb201074cdaebbac61339a72d144fee2d1d1e74516fc9ab66c91d433a97",
+    "07-junit.xml": "708cdcb484739582f5b92e9c15b948c35e12c9cbeff84f769fe059b16b4c6689",
+    "07-verification.r1.txt": "2c1f2b4ce5aae7d2ec9e5da2b789e5c3a3751143dfdeb24d9f90207782537cff",
+    "07-verification.txt": "b17cf3ffae217a2c37e500c466946ad30e577a02fa274e936043e44ee082c0b5",
+    "08-review-report.md": "08151ef6311131b389b19d60031592f52774cd3e3e2d9f4f22b558333da9961f",
+    "09-security-report.md": "f1c4ac222a6655cc7b75c2881ec2623dc001f30319da3d054559d2765e908889",
+    "14-evidence-summary.md": "3841c4d332a6e06602b5dc2f4d183c8f496bf22abe0f849b655fe65cb8b8fe7c",
+    "15-release-decision.json": "6b44c75ef0b64e8143ab7be97960eb029a9516634017cb42989e99562ce445b0",
+    "context-log.json": "a9595fcc3939c5b071190f5c45b0a495dc300fe556ac48e3078b67dd9db82027",
+    "factory-state.json": "dfdac720c038353d0cbe08597bb49489dcb31c3569a3712b7abced582f03d600",
+    "findings.json": "e2b606f13a09d990e5bd8177e2cdfa40b4f3beffe9dd4d50e90d7e355936d08e",
+    "human-interventions.md": "4c25273d259186bd6a06c935766380645447572b2ccc8347c7e22faa804f53df",
+    "pip-audit.json": "f1bd71eab2b00f76ad125d39ad7bbd1bde8a0da8a9930cb65cd5ac475a05560b",
+    "run-log.jsonl": "715ba803690015f962c38247143218b5607a8eef35744386d6233f219daab1ca",
+    "secrets.json": "bfef678af47ffd836bebb6fd666ed2f797204ad3a9c0060bc350ebd5f5ecd5ed",
+    "semgrep.json": "120a5f8bc24c641c49ef2368549004c7501ae473d654461f17c475b32f16dd84",
+    "traceability.md": "f069bea6a195788d41d36d81dd177062ab6ff61f7d90167345211c74b1701120"
+  },
+  "generated_at": "2026-12-03T07:31:53+00:00"
+}

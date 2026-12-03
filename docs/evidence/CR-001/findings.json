@@ -1,0 +1,23 @@
+{
+  "change_id": "CR-001",
+  "round": 0,
+  "head_commit": "8372d7567f8cc554df60100d0a2ed52fdaedd2ce",
+  "scanners": {
+    "semgrep": {
+      "status": "OK",
+      "count": 0,
+      "high": 0
+    },
+    "pip_audit": {
+      "status": "OK",
+      "count": 0,
+      "high": 0
+    },
+    "secrets": {
+      "status": "OK",
+      "count": 0,
+      "high": 0
+    }
+  },
+  "findings": []
+}

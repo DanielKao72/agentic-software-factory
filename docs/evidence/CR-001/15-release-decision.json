@@ -1,0 +1,20 @@
+{
+  "change_id": "CR-001",
+  "decision": "READY",
+  "status": "READY_FOR_HUMAN_MERGE",
+  "reason": "Verificacion PASS con 274 tests y sin hallazgos. Riesgos aceptados: (1) con registros duplicados, cancelar libera dos lugares y promueve solo a uno, y alguien nuevo puede saltarse la fila; queda para CR-003; (2) bases de datos existentes no se migran; (3) test_registration_rejects_when_event_is_full conserva su nombre por el control de integridad; (4) no hay test automatico de la API; (5) Reviewer y Security usaron flash-lite. El commit 88ce8a7 corrige tests de la factory fuera del plan, es intencional.",
+  "by": "Frida Pineda / Release Manager",
+  "name": "Frida Pineda",
+  "role": "Release Manager",
+  "at": "2026-12-03T07:31:52+00:00",
+  "branch": "factory/CR-001",
+  "base_commit": "c68e4ba60e2b9b9a9ad0012bd2dc59b16f444bd9",
+  "head_commit": "8372d7567f8cc554df60100d0a2ed52fdaedd2ce",
+  "evidence_sha256": {
+    "14-evidence-summary.md": "3841c4d332a6e06602b5dc2f4d183c8f496bf22abe0f849b655fe65cb8b8fe7c",
+    "traceability.md": "61ab21d22b8714b83fe64754aca916cc87c45b4ffb8cba8907f5b721acc7cd61",
+    "factory-run.json": "0ac1d6b35548729c9e340801f1cc0f196e3d9b1cddc49af2a8c09e78933affa0"
+  },
+  "evidence_recommendation": "READY",
+  "merge": "human-only; the factory never merges"
+}

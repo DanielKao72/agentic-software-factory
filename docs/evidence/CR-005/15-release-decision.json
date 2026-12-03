@@ -1,0 +1,20 @@
+{
+  "change_id": "CR-005",
+  "decision": "READY",
+  "status": "READY_FOR_HUMAN_MERGE",
+  "reason": "La politica del Gate 0 esta implementada, pasan 287 tests y Security no tiene hallazgos. RF-01 y RF-02 se rechazaron; RF-03 queda abierto y aplazado. Riesgos aceptados: la regla de prioridad esta en Repository (incumple NFR-01 y el plan); test_api.py usa campusflow.db real; los tests de aislamiento entre eventos, reingreso con prioridad y orden entre usuarios sin prioridad son incompletos; check_same_thread=False no estaba en el plan, se conserva porque la API falla sin el, y no se probaron solicitudes simultaneas. El resumen de evidencia dice que no hay riesgos y que la revision salio limpia, pero no es correcto: hubo 3 hallazgos. Los agentes usaron gemini-3.5-flash-lite en esta ronda. Debe corregirse en otro CR.",
+  "by": "Frida Pineda / Release Manager",
+  "name": "Frida Pineda",
+  "role": "Release Manager",
+  "at": "2026-12-03T20:22:43+00:00",
+  "branch": "factory/CR-005",
+  "base_commit": "b4735b6b3245f1c202bc1d63c0611ed61841f262",
+  "head_commit": "17d925506378b74fa114b6e53eb3166d6226e2f6",
+  "evidence_sha256": {
+    "14-evidence-summary.md": "f3735a2e91bae75de1c0808eb95d067f874f28fdce02be19ee23f7219f00e3b3",
+    "traceability.md": "95fafcbdf833437254675c2e13456a70c9722e6af9aeb301449876abefa63d31",
+    "factory-run.json": "a3e38f6075ac1ac9e846729c7be1b74f5fbfbb567f77afdf9e6ace97c51d2a48"
+  },
+  "evidence_recommendation": "READY",
+  "merge": "human-only; the factory never merges"
+}

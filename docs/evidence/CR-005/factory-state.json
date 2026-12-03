@@ -1,44 +1,186 @@
 {
   "change_id": "CR-005",
   "created_at": "2026-11-17T22:59:47+00:00",
-  "updated_at": "2026-11-17T23:09:23+00:00",
+  "updated_at": "2026-12-03T20:22:43+00:00",
   "branch": "factory/CR-005",
   "base_branch": "main",
-  "status": "WAITING_CLARIFICATION",
-  "status_reason": "intake: 4 question(s) for the Product Owner",
-  "escalated_from": null,
+  "status": "READY_FOR_HUMAN_MERGE",
+  "status_reason": "Release Manager: READY",
+  "escalated_from": "IMPLEMENTING",
   "fix_round": 0,
   "max_fix_rounds": 2,
   "iterations": 0,
-  "requirements": "NEEDS_CLARIFICATION",
-  "plan": "PENDING",
-  "implementation": "PENDING",
-  "test_analysis": "PENDING",
+  "requirements": "APPROVED",
+  "plan": "APPROVED",
+  "implementation": "COMPLETE",
+  "test_analysis": "COMPLETE",
   "verification": {
-    "status": "NOT_RUN"
+    "status": "PASS",
+    "tests": 287,
+    "failed": 0,
+    "xfailed": 0,
+    "lint": "PASS",
+    "integrity": "PASS",
+    "failing_checks": [],
+    "tests_before": {
+      "passed": 277
+    },
+    "attempt": 2
   },
   "review": {
-    "status": "pending",
-    "must_fix": 0,
-    "should_fix": 0
+    "status": "changes",
+    "must_fix": 2,
+    "should_fix": 1,
+    "optional": 0
   },
   "security": {
-    "status": "pending",
+    "status": "pass",
     "high": 0,
-    "medium": 0
+    "medium": 0,
+    "scanners": {
+      "semgrep": {
+        "status": "OK",
+        "count": 0,
+        "high": 0
+      },
+      "pip_audit": {
+        "status": "OK",
+        "count": 0,
+        "high": 0
+      },
+      "secrets": {
+        "status": "OK",
+        "count": 0,
+        "high": 0
+      }
+    },
+    "low": 0
   },
   "human_gates": {
-    "requirements": "PENDING",
-    "plan": "PENDING",
-    "review": "PENDING",
-    "release": "PENDING"
+    "requirements": "APPROVED",
+    "plan": "APPROVED",
+    "review": "DECIDED",
+    "release": "READY"
   },
-  "decisions": [],
+  "decisions": [
+    {
+      "gate": "requirements",
+      "decision": "APPROVED",
+      "reason": "Politica: (1) Al crear un evento, el organizador puede dar una lista opcional de user_id con prioridad; por defecto esta vacia. (2) Un evento es popular cuando no tiene lugares ACTIVE libres. (3) Si hay lugar, todos se registran normalmente. Si no hay, quedan WAITLISTED. Al liberarse un lugar, sube primero la persona con prioridad. Nunca se le quita el lugar a alguien ACTIVE ni se reservan lugares. (4) Entre personas con la misma prioridad, sube primero quien llego antes. (5) Se conservan la lista de espera de CR-001, el rechazo de duplicados con 409 de CR-003 y el registro nuevo tras cancelar, que entra al final de su grupo. (6) Agregar tests de cada regla, sin borrar, renombrar ni debilitar los existentes. Fuera de alcance: editar la lista despues de crear el evento, autenticacion y migrar bases de datos existentes.",
+      "by": "Frida Pineda / Product Owner",
+      "name": "Frida Pineda",
+      "role": "Product Owner",
+      "at": "2026-12-03T17:01:10+00:00"
+    },
+    {
+      "gate": "rework",
+      "decision": "REWORK",
+      "reason": "El reporte de Intake tenia una llave de cierre de mas y el JSON no se pudo leer. Repetir Intake. La politica del Product Owner no cambia.",
+      "by": "Daniel Kao / Tech Lead",
+      "name": "Daniel Kao",
+      "role": "Tech Lead",
+      "at": "2026-12-03T17:09:26+00:00"
+    },
+    {
+      "gate": "plan",
+      "decision": "MODIFIED",
+      "reason": "El plan sigue la politica, pero hay que cambiar: (1) No mostrar la lista de prioridad en GET /events ni en otras respuestas; Event y domain.py no cambian y domain.py sale de files_to_touch. (2) Guardar la lista en una tabla nueva creada con CREATE TABLE IF NOT EXISTS, sin cambiar columnas de events ni registrations, para que un campusflow.db existente siga funcionando. (3) La regla de quien sube primero va en Service; Repository solo lee y guarda datos. Primero sube quien tiene prioridad y, dentro de cada grupo, quien llego antes, por id de registro. (4) priority_user_ids es un parametro opcional al final de create_event, para no romper llamadas existentes. Los IDs se comparan exactos, los repetidos se ignoran y no se agregan otras validaciones. (5) Agregar tests/product/test_api.py a files_to_touch y a TASK-03: probar el 409 por duplicado, crear un evento con y sin lista, y que la lista no aparece en las respuestas. Llamar directamente a las funciones de la API y reemplazar service con monkeypatch por uno en memoria. (6) En test_service.py probar: sin lista se conserva el orden de llegada; la prioridad sube antes aunque llegue despues; orden de llegada dentro de cada grupo; nadie ACTIVE pierde su lugar; la prioridad de un evento no afecta a otro; cancelar a alguien WAITLISTED no promueve; quien cancela y vuelve entra al final de su grupo. (7) No borrar, renombrar ni debilitar tests existentes. Siguen vigentes todas las reglas del Gate 0.",
+      "by": "Frida Pineda & Daniel Kao / Product Owner + Tech Lead",
+      "name": "Frida Pineda & Daniel Kao",
+      "role": "Product Owner + Tech Lead",
+      "at": "2026-12-03T17:18:58+00:00",
+      "plan_sha256": "19bd806ea7ee30df633890ba83399faa5f80cbc2e8f90e703a2d78a6cb7144af",
+      "files_to_touch": [
+        "campusflow/domain.py",
+        "campusflow/repository.py",
+        "campusflow/service.py",
+        "campusflow/api.py",
+        "tests/product/test_service.py"
+      ]
+    },
+    {
+      "gate": "plan",
+      "decision": "APPROVED",
+      "reason": "El plan sigue el Gate 0 y los cambios pedidos. Siguen vigentes los 7 puntos del MODIFIED. Aclaraciones: donde el plan dice validar los IDs, solo se exige que la API reciba una lista de textos; no agregar otras validaciones ni errores. Los IDs se comparan exactos y los repetidos se ignoran. Incluir todos los tests de los puntos 5 y 6 del MODIFIED. No borrar, renombrar ni debilitar tests existentes.",
+      "by": "Frida Pineda & Daniel Kao / Product Owner + Tech Lead",
+      "name": "Frida Pineda & Daniel Kao",
+      "role": "Product Owner + Tech Lead",
+      "at": "2026-12-03T17:23:01+00:00",
+      "plan_sha256": "fe5a2226fa1f8dabd6d9a5353d6f97376786933a23134dc19f8c19b42fbbcd9d",
+      "files_to_touch": [
+        "campusflow/repository.py",
+        "campusflow/service.py",
+        "campusflow/api.py",
+        "tests/product/test_service.py",
+        "tests/product/test_api.py"
+      ]
+    },
+    {
+      "gate": "rework",
+      "decision": "REWORK",
+      "reason": "Corregir el codigo existente sin rehacerlo: (1) NFR-01: la regla de quien sube va en CampusFlowService. Service lee la lista de espera por orden de id y los IDs con prioridad, elige a quien sube y pide a Repository activar ese registro. Repository solo lee y guarda; no decide por prioridad. (2) Conservar check_same_thread=False: queda aprobado porque la API falla sin el. Quitar self.db_path si no se usa. (3) En test_api.py, usar TestClient y reemplazar campusflow.api.service con monkeypatch por un CampusFlowService con SQLiteCampusFlowRepository en memoria, nuevo en cada test. Esto reemplaza la instruccion de llamar directamente a las funciones. Ningun test debe escribir eventos en campusflow.db. (4) test_event_priority_isolation: user-x tiene prioridad solo en el evento 1. Llenar el evento 2, poner en espera a regular-1 y despues a user-x, cancelar al ACTIVE y comprobar que sube regular-1. (5) test_reregistration_after_cancellation_enters_at_end_of_group: conservar sus asserts y probar tambien con dos usuarios con prioridad: el primero cancela, vuelve, y al liberarse un lugar sube el segundo. (6) test_arrival_order_within_each_group: agregar otro usuario sin prioridad y cancelar varias veces hasta comprobar el orden de llegada en ambos grupos. (7) No borrar, renombrar ni debilitar tests. Siguen vigentes el Gate 0 y el plan aprobado.",
+      "by": "Daniel Kao / Tech Lead",
+      "name": "Daniel Kao",
+      "role": "Tech Lead",
+      "at": "2026-12-03T19:10:01+00:00"
+    },
+    {
+      "gate": "rework",
+      "decision": "REWORK",
+      "reason": "Esta nota reemplaza a la nota anterior de rework. Hacer SOLO este cambio: en campusflow/repository.py, borrar la linea self.db_path = db_path, porque no se usa. Conservar check_same_thread=False. No cambiar nada mas. Debes editar el archivo con write_file, ejecutar run_verification y hacer git_commit. Los demas puntos de la nota anterior quedan pendientes y no se implementan en este intento.",
+      "by": "Daniel Kao / Tech Lead",
+      "name": "Daniel Kao",
+      "role": "Tech Lead",
+      "at": "2026-12-03T19:37:16+00:00"
+    },
+    {
+      "gate": "review",
+      "decision": "REJECTED",
+      "reason": "Repository puede recibir y guardar la lista: eso es guardar datos, no decidir una regla. FR-01 y NFR-01 no lo prohiben. El problema real es RF-03.",
+      "by": "Andrea Gongora / Human Reviewer",
+      "name": "Andrea Gongora",
+      "role": "Human Reviewer",
+      "at": "2026-12-03T20:17:42+00:00",
+      "finding": "RF-01",
+      "round": 0
+    },
+    {
+      "gate": "review",
+      "decision": "REJECTED",
+      "reason": "El plan aprobado pide no agregar validaciones. Service puede enviar la lista a Repository para guardarla. El problema real es RF-03.",
+      "by": "Andrea Gongora / Human Reviewer",
+      "name": "Andrea Gongora",
+      "role": "Human Reviewer",
+      "at": "2026-12-03T20:18:07+00:00",
+      "finding": "RF-02",
+      "round": 0
+    },
+    {
+      "gate": "review",
+      "decision": "DEFERRED",
+      "reason": "Se acepta por tiempo. La prioridad funciona y pasan 287 tests, pero la regla quedo en Repository e incumple NFR-01 y el plan. Tambien quedan pendientes los tests incompletos y el uso de campusflow.db real en test_api.py. Debe corregirse en otro CR.",
+      "by": "Andrea Gongora / Human Reviewer",
+      "name": "Andrea Gongora",
+      "role": "Human Reviewer",
+      "at": "2026-12-03T20:19:14+00:00",
+      "finding": "RF-03",
+      "round": 0
+    },
+    {
+      "gate": "release",
+      "decision": "READY",
+      "reason": "La politica del Gate 0 esta implementada, pasan 287 tests y Security no tiene hallazgos. RF-01 y RF-02 se rechazaron; RF-03 queda abierto y aplazado. Riesgos aceptados: la regla de prioridad esta en Repository (incumple NFR-01 y el plan); test_api.py usa campusflow.db real; los tests de aislamiento entre eventos, reingreso con prioridad y orden entre usuarios sin prioridad son incompletos; check_same_thread=False no estaba en el plan, se conserva porque la API falla sin el, y no se probaron solicitudes simultaneas. El resumen de evidencia dice que no hay riesgos y que la revision salio limpia, pero no es correcto: hubo 3 hallazgos. Los agentes usaron gemini-3.5-flash-lite en esta ronda. Debe corregirse en otro CR.",
+      "by": "Frida Pineda / Release Manager",
+      "name": "Frida Pineda",
+      "role": "Release Manager",
+      "at": "2026-12-03T20:22:43+00:00"
+    }
+  ],
   "metrics": {
-    "llm_calls": 2,
-    "rate_limit_retries": 0,
-    "overload_retries": 4,
-    "human_interventions": 0,
+    "llm_calls": 70,
+    "rate_limit_retries": 17,
+    "overload_retries": 23,
+    "human_interventions": 10,
     "coder_review_iterations": 0
   },
   "history": [
@@ -47,6 +189,205 @@
       "from": "INTAKE_PENDING",
       "to": "WAITING_CLARIFICATION",
       "reason": "intake: 4 question(s) for the Product Owner"
+    },
+    {
+      "at": "2026-12-03T17:01:10+00:00",
+      "from": "WAITING_CLARIFICATION",
+      "to": "INTAKE_PENDING",
+      "reason": "re-run intake with Product Owner policy"
+    },
+    {
+      "at": "2026-12-03T17:04:50+00:00",
+      "from": "INTAKE_PENDING",
+      "to": "WAITING_HUMAN",
+      "reason": "insufficient_evidence: intake report unparseable (invalid JSON: Extra data: line 7 column 1 (char 356))"
+    },
+    {
+      "at": "2026-12-03T17:09:26+00:00",
+      "from": "WAITING_HUMAN",
+      "to": "INTAKE_PENDING",
+      "reason": "human rework: El reporte de Intake tenia una llave de cierre de mas y el JSON no se pudo leer. Repetir Intake. La politica del Product"
+    },
+    {
+      "at": "2026-12-03T17:10:44+00:00",
+      "from": "INTAKE_PENDING",
+      "to": "PLANNING",
+      "reason": "intake: PROCEED"
+    },
+    {
+      "at": "2026-12-03T17:12:54+00:00",
+      "from": "PLANNING",
+      "to": "WAITING_PLAN_APPROVAL",
+      "reason": "plan with 3 task(s) ready"
+    },
+    {
+      "at": "2026-12-03T17:18:58+00:00",
+      "from": "WAITING_PLAN_APPROVAL",
+      "to": "PLANNING",
+      "reason": "re-plan with Tech Lead modifications"
+    },
+    {
+      "at": "2026-12-03T17:20:24+00:00",
+      "from": "PLANNING",
+      "to": "WAITING_PLAN_APPROVAL",
+      "reason": "plan with 3 task(s) ready"
+    },
+    {
+      "at": "2026-12-03T17:23:01+00:00",
+      "from": "WAITING_PLAN_APPROVAL",
+      "to": "IMPLEMENTING",
+      "reason": "plan approved by a human"
+    },
+    {
+      "at": "2026-12-03T18:06:07+00:00",
+      "from": "IMPLEMENTING",
+      "to": "TEST_ANALYSIS",
+      "reason": "coder attempt 1 committed"
+    },
+    {
+      "at": "2026-12-03T18:16:26+00:00",
+      "from": "TEST_ANALYSIS",
+      "to": "VERIFYING",
+      "reason": "test analysis NO_GAPS"
+    },
+    {
+      "at": "2026-12-03T18:26:21+00:00",
+      "from": "VERIFYING",
+      "to": "REVIEWING",
+      "reason": "verification PASS"
+    },
+    {
+      "at": "2026-12-03T18:28:07+00:00",
+      "from": "REVIEWING",
+      "to": "CONSOLIDATING_EVIDENCE",
+      "reason": "review and security: no findings"
+    },
+    {
+      "at": "2026-12-03T18:28:19+00:00",
+      "from": "CONSOLIDATING_EVIDENCE",
+      "to": "WAITING_RELEASE_DECISION",
+      "reason": "evidence consolidated (missing: 0; agent recommends READY)"
+    },
+    {
+      "at": "2026-12-03T19:10:01+00:00",
+      "from": "WAITING_RELEASE_DECISION",
+      "to": "IMPLEMENTING",
+      "reason": "human rework: Corregir el codigo existente sin rehacerlo: (1) NFR-01: la regla de quien sube va en CampusFlowService. Service lee la l"
+    },
+    {
+      "at": "2026-12-03T19:30:36+00:00",
+      "from": "IMPLEMENTING",
+      "to": "WAITING_HUMAN",
+      "reason": "coder rework reported IMPLEMENTED but committed no changes"
+    },
+    {
+      "at": "2026-12-03T19:37:16+00:00",
+      "from": "WAITING_HUMAN",
+      "to": "IMPLEMENTING",
+      "reason": "human rework: Esta nota reemplaza a la nota anterior de rework. Hacer SOLO este cambio: en campusflow/repository.py, borrar la linea s"
+    },
+    {
+      "at": "2026-12-03T19:52:34+00:00",
+      "from": "IMPLEMENTING",
+      "to": "TEST_ANALYSIS",
+      "reason": "coder attempt 2 committed"
+    },
+    {
+      "at": "2026-12-03T20:02:46+00:00",
+      "from": "TEST_ANALYSIS",
+      "to": "VERIFYING",
+      "reason": "test analysis TESTS_ADDED"
+    },
+    {
+      "at": "2026-12-03T20:12:41+00:00",
+      "from": "VERIFYING",
+      "to": "REVIEWING",
+      "reason": "verification PASS"
+    },
+    {
+      "at": "2026-12-03T20:13:58+00:00",
+      "from": "REVIEWING",
+      "to": "WAITING_FINDING_DECISIONS",
+      "reason": "3 finding(s) need a human decision"
+    },
+    {
+      "at": "2026-12-03T20:19:14+00:00",
+      "from": "WAITING_FINDING_DECISIONS",
+      "to": "CONSOLIDATING_EVIDENCE",
+      "reason": "no finding authorized for fixing"
+    },
+    {
+      "at": "2026-12-03T20:19:21+00:00",
+      "from": "CONSOLIDATING_EVIDENCE",
+      "to": "WAITING_RELEASE_DECISION",
+      "reason": "evidence consolidated (missing: 0; agent recommends READY)"
+    },
+    {
+      "at": "2026-12-03T20:22:43+00:00",
+      "from": "WAITING_RELEASE_DECISION",
+      "to": "READY_FOR_HUMAN_MERGE",
+      "reason": "Release Manager: READY"
     }
-  ]
+  ],
+  "plan_files": [
+    "campusflow/repository.py",
+    "campusflow/service.py",
+    "campusflow/api.py",
+    "tests/product/test_service.py",
+    "tests/product/test_api.py"
+  ],
+  "plan_tasks": [
+    "TASK-01",
+    "TASK-02",
+    "TASK-03"
+  ],
+  "approved_plan_sha256": "fe5a2226fa1f8dabd6d9a5353d6f97376786933a23134dc19f8c19b42fbbcd9d",
+  "base_commit": "b4735b6b3245f1c202bc1d63c0611ed61841f262",
+  "tests_before": {
+    "passed": 277
+  },
+  "implementation_attempts": 2,
+  "head_commit": "17d925506378b74fa114b6e53eb3166d6226e2f6",
+  "verify_attempts": 2,
+  "findings": [
+    {
+      "id": "RF-01",
+      "source": "reviewer",
+      "severity": "MUST FIX",
+      "decision": "REJECTED",
+      "decided_by": "Andrea Gongora / Human Reviewer",
+      "round": 0,
+      "resolution": "OPEN"
+    },
+    {
+      "id": "RF-02",
+      "source": "reviewer",
+      "severity": "MUST FIX",
+      "decision": "REJECTED",
+      "decided_by": "Andrea Gongora / Human Reviewer",
+      "round": 0,
+      "resolution": "OPEN"
+    },
+    {
+      "id": "RF-03",
+      "source": "reviewer",
+      "severity": "SHOULD FIX",
+      "decision": "DEFERRED",
+      "decided_by": "Andrea Gongora / Human Reviewer",
+      "round": 0,
+      "resolution": "OPEN"
+    }
+  ],
+  "evidence": {
+    "summary": "14-evidence-summary.md",
+    "traceability": "traceability.md",
+    "run_summary": "factory-run.json",
+    "status": "CONSOLIDATED",
+    "missing": [],
+    "agent_recommendation": "READY",
+    "agent_disagrees": false,
+    "agent_omitted_missing": []
+  },
+  "rework_head": "ae60803a9d7a4d57d3e05e959f672f3b2cde71cf",
+  "authorized_findings": []
 }

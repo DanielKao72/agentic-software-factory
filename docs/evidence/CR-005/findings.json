@@ -1,0 +1,75 @@
+{
+  "change_id": "CR-005",
+  "round": 0,
+  "head_commit": "17d925506378b74fa114b6e53eb3166d6226e2f6",
+  "scanners": {
+    "semgrep": {
+      "status": "OK",
+      "count": 0,
+      "high": 0
+    },
+    "pip_audit": {
+      "status": "OK",
+      "count": 0,
+      "high": 0
+    },
+    "secrets": {
+      "status": "OK",
+      "count": 0,
+      "high": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "RF-01",
+      "source": "reviewer",
+      "severity": "MUST FIX",
+      "file": "campusflow/repository.py",
+      "line": 50,
+      "requirement": "FR-01",
+      "category": null,
+      "description": "Repository.create_event accepts priority_user_ids directly, violating NFR-01 architecture rules (business/domain-policy parameters and logic handling should be coordinated by Service, not passed directly to repository methods bypassing domain service methods).",
+      "evidence": "def create_event(self, title: str, capacity: int, owner_id: str, priority_user_ids: list[str] | None = None) in repository.py",
+      "decision": "REJECTED",
+      "round": 0,
+      "resolution": "OPEN",
+      "reason": "Repository puede recibir y guardar la lista: eso es guardar datos, no decidir una regla. FR-01 y NFR-01 no lo prohiben. El problema real es RF-03.",
+      "decided_by": "Andrea Gongora / Human Reviewer",
+      "decided_at": "2026-12-03T20:17:42+00:00"
+    },
+    {
+      "id": "RF-02",
+      "source": "reviewer",
+      "severity": "MUST FIX",
+      "file": "campusflow/service.py",
+      "line": 28,
+      "requirement": "NFR-01",
+      "category": null,
+      "description": "CampusFlowService.create_event passes priority_user_ids straight through to repository without validating or handling priority logic in Service. NFR-01 states: 'Business rules live in Service. Dependency direction: API -> Service -> Repository' and 'Repository does not decide business policy'.",
+      "evidence": "return self.repository.create_event(title.strip(), capacity, owner_id.strip(), priority_user_ids)",
+      "decision": "REJECTED",
+      "round": 0,
+      "resolution": "OPEN",
+      "reason": "El plan aprobado pide no agregar validaciones. Service puede enviar la lista a Repository para guardarla. El problema real es RF-03.",
+      "decided_by": "Andrea Gongora / Human Reviewer",
+      "decided_at": "2026-12-03T20:18:07+00:00"
+    },
+    {
+      "id": "RF-03",
+      "source": "reviewer",
+      "severity": "SHOULD FIX",
+      "file": "campusflow/repository.py",
+      "line": 130,
+      "requirement": "AC-CR005.4",
+      "category": null,
+      "description": "SQLiteCampusFlowRepository.promote_next_waitlisted implements complex business priority sorting and selection logic directly inside the repository layer, violating the architectural rule that Repository does not decide business policy.",
+      "evidence": "SQLiteCampusFlowRepository.promote_next_waitlisted queries priorities and selects the promoted user based on priority and FIFO rules.",
+      "decision": "DEFERRED",
+      "round": 0,
+      "resolution": "OPEN",
+      "reason": "Se acepta por tiempo. La prioridad funciona y pasan 287 tests, pero la regla quedo en Repository e incumple NFR-01 y el plan. Tambien quedan pendientes los tests incompletos y el uso de campusflow.db real en test_api.py. Debe corregirse en otro CR.",
+      "decided_by": "Andrea Gongora / Human Reviewer",
+      "decided_at": "2026-12-03T20:19:14+00:00"
+    }
+  ]
+}

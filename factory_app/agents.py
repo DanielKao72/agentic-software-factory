@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from functools import partial
+
 from google.adk.agents.llm_agent import LlmAgent
 
 from . import config
@@ -27,6 +29,10 @@ def build_agent(agent: str) -> LlmAgent:
     if missing:
         raise NotImplementedError(f"{agent}: tools not implemented yet: {missing}")
     text = instruction_for(agent)
+    before_model = pace_model_call
+    if agent == "evidence":
+        before_model = partial(pace_model_call,
+                               initial_input_limit=config.EVIDENCE_MAX_INITIAL_INPUT_CHARS)
     return LlmAgent(
         name=ADK_NAME[agent],
         model=model_for(agent),
@@ -35,7 +41,7 @@ def build_agent(agent: str) -> LlmAgent:
         instruction=lambda _ctx, _text=text: _text,
         tools=[TOOL_REGISTRY[t] for t in contract["allow"]],
         output_key=f"{agent}_report",
-        before_model_callback=pace_model_call,  # free-tier per-minute quota
+        before_model_callback=before_model,
     )
 
 

@@ -32,7 +32,7 @@ The Reviewer must inspect requirements, architecture, changed code, tests, verif
 
 ### Control model
 
-`factory_app/orchestrator.py` is deterministic code and the only writer of `runs/<CR>/factory-state.json`. Agents return reports; they do not choose the next step. `factory_app/state.py` rejects any transition that is not declared, and a `WAITING_*` status can only be left through a recorded human decision.
+`factory_app/orchestrator.py` is the deterministic writer of run transitions. The human-operated base migration checkpoints base provenance through the same persistence layer. Agents return reports; they do not choose the next step. `factory_app/state.py` rejects any transition that is not declared, and a `WAITING_*` status can only be left through a recorded human decision.
 
 | Gate | Status | Decided by | Purpose |
 |---|---|---|---|
@@ -61,3 +61,103 @@ Evidence and release: `factory_app/evidence.py` generates `traceability.md` (Req
 Earlier rounds of an agent artifact are kept as `<name>.rN.<ext>`; nothing is overwritten silently. Every human decision is recorded with the person's name, role and reason (`--by "<name> / <role>"`).
 
 `WAITING_HUMAN` is the escalation path when an agent hits a stop condition. `READY_FOR_HUMAN_MERGE` is the furthest the factory can go; it never merges. Roles and agents are listed in `docs/TEAM.md`.
+
+While Gate 3 is pending and the review left no findings, `factory rework` records
+the human instruction and sends the run back to the Coder. The Coder must produce
+a new commit, and the controller repeats test analysis, verification, review and
+evidence consolidation. A recorded `NOT_READY` is terminal.
+
+
+### Worktree isolation and verification context
+
+The controller injects the repository root, run ID and workspace into each agent session.
+Workspace tools require the exact registered linked worktree and branch
+`factory/<CR>` in that repository. Paths are restricted to the authorized roots.
+Workspace and artifact tools refuse symlinks and Windows reparse points along those paths,
+and writes refuse hard-linked files. Existing role and plan allowlists still apply.
+The path checks assume the local operator and other host processes do not replace
+directories during a tool call.
+
+For Coder, the orchestrator projects `07-verification.txt` and `12-re-verification.txt`
+into bounded text. JUnit supplies the outcome counts and failing tests when available
+and consistent. Otherwise the projection uses pytest text and identifies the fallback.
+It lists representative failures before repetitions and reports omitted details.
+Full text and JUnit evidence are preserved. Agents can read authorized report pages
+using the `next_offset` returned by `read_repo_file` (up to 4,000 characters per page).
+The deterministic verification gate continues to run its original commands and criteria.
+
+Evidence Consolidator receives a prioritized initial request capped at 60,000 serialized
+characters. It gets `evidence.missing` first, followed by the current verification, human
+decisions, findings and traceability when they fit. Archived verification reports and
+other files that do not fit remain available under the same read permissions. The artifact
+inventory in `factory-run.json` retains their paths and hashes. Evidence can read allowed
+run artifacts in 4,000-character pages. The context logs record which files were provided
+and which were left available on demand. The global request cap also applies to later turns.
+
+| Setting | Default | Effect |
+|---|---:|---|
+| `FACTORY_VERIFICATION_CONTEXT_CHARS` | 8000 | Maximum characters per report projection, minimum 512 |
+| `FACTORY_MODEL_MAX_INPUT_CHARS` | 80000 | Local cap on serialized ADK contents, instructions and tool declarations per request. Set to 0 to disable. This is a size guard, not a Gemini token measurement. |
+| `FACTORY_INPUT_TOKEN_RETRIES` | 1 | Same-model retries on input-token 429 before trying the configured fallback chain |
+| `FACTORY_MAX_AGENT_STEPS` | 30 | ADK model calls per invocation. Set to 15 to conserve free-tier quota. |
+
+Request-per-minute 429s retain exponential backoff. Input-token 429s and daily
+quota exhaustion can move to a configured alternative. A local request-size violation,
+exhausted quota or ADK call limit pauses the CLI with exit code 75 and a recovery hint.
+The controller checkpoints the current stage. A resume starts a fresh agent session and
+retains any worktree edits already made by tools. Inspect those edits before resuming.
+
+### Human-authorized base migration
+
+Pytest runs inside the run worktree. Updating the controller alone leaves its old factory
+suite in that worktree. Git also uses the common ancestor for the factory's three-dot diff.
+The migration command adds the reviewed infrastructure commit as a second parent of a
+human-attributed integration commit. The original run head is the first parent. The run
+keeps its registered branch and its exact diff from the new base, including file modes
+and binary data. The original Coder and Test Analyst commits remain reachable.
+
+Run the preview from the controller checkout. Use the full SHA of a reviewed
+infrastructure-only descendant of the current base:
+
+    python scripts/factory.py migrate-base CR-002 --to <SHA> --dry-run
+
+The preview uses temporary Git objects, checks that infrastructure files do not overlap
+committed or pending run changes, tests the checkout update without applying it and
+prints an approval digest. The target history is restricted to factory modules, scripts,
+factory tests, CI workflows and the architecture/repository-map documents. Product
+changes, project requirements, dependency changes and unrelated paths require separate
+coordination. This command supports initialized runs paused before review in IMPLEMENTING,
+TEST_ANALYSIS, VERIFYING or VERIFY_FAILED. Complete any active Git operation first.
+Use Git 2.38 or newer with modern merge-tree support.
+
+A Tech Lead applies the exact reviewed preview by recording their name and reason:
+
+    python scripts/factory.py migrate-base CR-002 --to <SHA> --apply --approve <DIGEST> --by "Name / Tech Lead" --reason "Approved infrastructure update"
+
+The CLI checks the declared role and digest. Identity relies on the operator and local
+repository access controls, as with the other human decisions. Worktree edits and the
+index must remain under exclusive operator control during migration. Factory CLI writers
+serialize by run. Direct Git commands or older controllers do not participate in that lock.
+
+Under each run, migrations/<id>/before contains the historical artifacts and original state.
+The manifest records their hashes, human authorization, old and new bases and heads,
+and backup refs under refs/factory-migrations/. Pending product edits are kept in place,
+including staged and untracked changes, and verified by checksums. Back them up separately
+before beginning if they are important. No run status, decisions, metrics or retry budget
+changes during migration.
+
+Until another verification runs, the displayed result is historical. New reports and
+run summaries record the current base and evaluated HEAD. The existing baseline counts
+retain their original base label. A later run can generate new verification evidence
+without replacing the historical snapshot.
+
+If interrupted, inspect status and the pending manifest before continuing:
+
+    python scripts/factory.py migrate-base CR-002 --recover --by "Name / Tech Lead" --reason "Reviewed interrupted migration"
+
+Recovery finalizes a committed checkpoint or rolls back an uncommitted checkout using
+the previous ref and the unchanged pending-file fingerprint. A mixed checkout or
+unrelated edits stops for manual inspection so recovery cannot overwrite newer work.
+Review the backup refs and manifest in that case. The recovery command does not
+resume agents. The normal controller remains the entry point for a separately approved
+resume.

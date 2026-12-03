@@ -66,7 +66,11 @@ def fallback_models(model: str) -> list[str]:
 # --- Loop limits --------------------------------------------------------------
 MAX_FIX_ROUNDS = 2  # Gate 2 fix -> reverify -> re-review rounds, then NOT_READY
 MAX_VERIFY_ATTEMPTS = 3  # VERIFY_FAILED -> Coder retries before escalating
-MAX_AGENT_STEPS = 30  # tool-call cap per agent invocation (free-tier budget)
+MAX_AGENT_STEPS = max(1, int(os.getenv("FACTORY_MAX_AGENT_STEPS", "30")))
+VERIFICATION_CONTEXT_CHARS = max(512, int(os.getenv("FACTORY_VERIFICATION_CONTEXT_CHARS", "8000")))
+EVIDENCE_MAX_INITIAL_INPUT_CHARS = 60_000
+MODEL_MAX_INPUT_CHARS = max(0, int(os.getenv("FACTORY_MODEL_MAX_INPUT_CHARS", "80000")))
+INPUT_TOKEN_RETRIES = max(0, int(os.getenv("FACTORY_INPUT_TOKEN_RETRIES", "1")))
 
 # --- Git ----------------------------------------------------------------------
 BASE_BRANCH = os.getenv("FACTORY_BASE_BRANCH", "main")

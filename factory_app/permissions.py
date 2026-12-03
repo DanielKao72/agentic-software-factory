@@ -16,7 +16,7 @@ Nobody can merge or push: no such action exists anywhere in the factory.
 from __future__ import annotations
 
 from fnmatch import fnmatch
-from pathlib import PurePosixPath
+from pathlib import PurePosixPath, PureWindowsPath
 
 ACTIONS = {
     "read", "search", "write_src", "write_tests", "exec_verify", "exec_scan",
@@ -56,7 +56,9 @@ def normalize(rel_path: str) -> str:
     """Repo-relative POSIX path; rejects absolute paths and '..' escapes."""
     raw = rel_path.replace("\\", "/").strip()
     path = PurePosixPath(raw)
-    if not raw or path.is_absolute() or ":" in raw or ".." in path.parts:
+    if (not raw or path.is_absolute() or ":" in raw or ".." in path.parts
+            or any(part.endswith((" ", ".")) or PureWindowsPath(part).is_reserved()
+                   for part in path.parts)):
         raise PermissionDenied(f"path not allowed: {rel_path!r}")
     return "" if str(path) == "." else str(path)  # PurePosixPath already drops "./"
 

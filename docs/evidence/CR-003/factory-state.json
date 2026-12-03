@@ -1,0 +1,216 @@
+{
+  "change_id": "CR-003",
+  "created_at": "2026-12-03T14:47:42+00:00",
+  "updated_at": "2026-12-03T16:40:33+00:00",
+  "branch": "factory/CR-003",
+  "base_branch": "main",
+  "status": "READY_FOR_HUMAN_MERGE",
+  "status_reason": "Release Manager: READY",
+  "escalated_from": null,
+  "fix_round": 0,
+  "max_fix_rounds": 2,
+  "iterations": 0,
+  "requirements": "APPROVED",
+  "plan": "APPROVED",
+  "implementation": "COMPLETE",
+  "test_analysis": "COMPLETE",
+  "verification": {
+    "status": "PASS",
+    "tests": 277,
+    "failed": 0,
+    "xfailed": 0,
+    "lint": "PASS",
+    "integrity": "PASS",
+    "failing_checks": [],
+    "tests_before": {
+      "passed": 274,
+      "xfailed": 1
+    },
+    "attempt": 1
+  },
+  "review": {
+    "status": "pass",
+    "must_fix": 0,
+    "should_fix": 0,
+    "optional": 0
+  },
+  "security": {
+    "status": "pass",
+    "high": 0,
+    "medium": 0,
+    "scanners": {
+      "semgrep": {
+        "status": "OK",
+        "count": 0,
+        "high": 0
+      },
+      "pip_audit": {
+        "status": "OK",
+        "count": 0,
+        "high": 0
+      },
+      "secrets": {
+        "status": "OK",
+        "count": 0,
+        "high": 0
+      }
+    },
+    "low": 0
+  },
+  "human_gates": {
+    "requirements": "APPROVED",
+    "plan": "APPROVED",
+    "review": "NOT_NEEDED",
+    "release": "READY"
+  },
+  "decisions": [
+    {
+      "gate": "plan",
+      "decision": "MODIFIED",
+      "reason": "El plan va bien, pero falta agregar tests/product/test_known_gaps.py a files_to_touch y a TASK-03. Cambios: (1) en ese archivo, quitar xfail de test_duplicate_registration_is_rejected, conservar su nombre y su assert, y esperar DuplicateRegistrationError en el segundo registro; (2) rechazar duplicados si la persona esta ACTIVE o WAITLISTED, y probar ambos casos; (3) el rechazo no cambia las inscripciones ni el orden de espera; (4) tras cancelar, la persona puede registrarse otra vez, con test; (5) la API responde 409 ante un duplicado; (6) no borrar, renombrar ni debilitar tests existentes; (7) la regla va en Service y usa has_registration. Fuera de alcance: docs y migrar datos existentes.",
+      "by": "Daniel Kao / Tech Lead",
+      "name": "Daniel Kao",
+      "role": "Tech Lead",
+      "at": "2026-12-03T15:03:39+00:00",
+      "plan_sha256": "2e0e384f4ccdc2132fb989f9295edba3c6517f356affdf840dec5d532a5e070f",
+      "files_to_touch": [
+        "campusflow/errors.py",
+        "campusflow/service.py",
+        "campusflow/api.py",
+        "tests/product/test_service.py"
+      ]
+    },
+    {
+      "gate": "plan",
+      "decision": "APPROVED",
+      "reason": "El plan incluye los cambios pedidos y cubre AC-CR003.1 a AC-CR003.4. Siguen vigentes todos los puntos del MODIFIED. Al corregir test_duplicate_registration_is_rejected, conserva su nombre y su assert, y comprueba con pytest.raises que el segundo registro lanza DuplicateRegistrationError. No borres, renombres ni debilites otros tests.",
+      "by": "Frida Pineada & Daniel Kao / Product Owner + Tech Lead",
+      "name": "Frida Pineada & Daniel Kao",
+      "role": "Product Owner + Tech Lead",
+      "at": "2026-12-03T15:36:56+00:00",
+      "plan_sha256": "7d15832f92725d1a6b101e961a9dc5c86a3918b963b5ec7edec387c07175b579",
+      "files_to_touch": [
+        "campusflow/errors.py",
+        "campusflow/service.py",
+        "campusflow/api.py",
+        "tests/product/test_service.py",
+        "tests/product/test_known_gaps.py"
+      ]
+    },
+    {
+      "gate": "release",
+      "decision": "READY",
+      "reason": "Se cumplen AC-CR003.1 a AC-CR003.4: 277 tests pasan y Review y Security no tienen hallazgos. Riesgos aceptados: el 409 se comprobo a mano y no tiene test automatico, dos solicitudes simultaneas podrian duplicar porque la base de datos no lo impide, los duplicados previos no se limpian, queda un comentario desactualizado en repository.py, y los agentes revisores usaron gemini-3.5-flash-lite.",
+      "by": "Frida Pineda / Release Manager",
+      "name": "Frida Pineda",
+      "role": "Release Manager",
+      "at": "2026-12-03T16:40:33+00:00"
+    }
+  ],
+  "metrics": {
+    "llm_calls": 41,
+    "rate_limit_retries": 4,
+    "overload_retries": 32,
+    "human_interventions": 3,
+    "coder_review_iterations": 0
+  },
+  "history": [
+    {
+      "at": "2026-12-03T14:50:56+00:00",
+      "from": "INTAKE_PENDING",
+      "to": "PLANNING",
+      "reason": "intake: PROCEED"
+    },
+    {
+      "at": "2026-12-03T14:55:05+00:00",
+      "from": "PLANNING",
+      "to": "WAITING_PLAN_APPROVAL",
+      "reason": "plan with 3 task(s) ready"
+    },
+    {
+      "at": "2026-12-03T15:03:39+00:00",
+      "from": "WAITING_PLAN_APPROVAL",
+      "to": "PLANNING",
+      "reason": "re-plan with Tech Lead modifications"
+    },
+    {
+      "at": "2026-12-03T15:14:32+00:00",
+      "from": "PLANNING",
+      "to": "WAITING_PLAN_APPROVAL",
+      "reason": "plan with 2 task(s) ready"
+    },
+    {
+      "at": "2026-12-03T15:36:56+00:00",
+      "from": "WAITING_PLAN_APPROVAL",
+      "to": "IMPLEMENTING",
+      "reason": "plan approved by a human"
+    },
+    {
+      "at": "2026-12-03T15:59:39+00:00",
+      "from": "IMPLEMENTING",
+      "to": "TEST_ANALYSIS",
+      "reason": "coder attempt 1 committed"
+    },
+    {
+      "at": "2026-12-03T16:17:39+00:00",
+      "from": "TEST_ANALYSIS",
+      "to": "VERIFYING",
+      "reason": "test analysis NO_GAPS"
+    },
+    {
+      "at": "2026-12-03T16:25:34+00:00",
+      "from": "VERIFYING",
+      "to": "REVIEWING",
+      "reason": "verification PASS"
+    },
+    {
+      "at": "2026-12-03T16:28:08+00:00",
+      "from": "REVIEWING",
+      "to": "CONSOLIDATING_EVIDENCE",
+      "reason": "review and security: no findings"
+    },
+    {
+      "at": "2026-12-03T16:28:23+00:00",
+      "from": "CONSOLIDATING_EVIDENCE",
+      "to": "WAITING_RELEASE_DECISION",
+      "reason": "evidence consolidated (missing: 0; agent recommends READY)"
+    },
+    {
+      "at": "2026-12-03T16:40:33+00:00",
+      "from": "WAITING_RELEASE_DECISION",
+      "to": "READY_FOR_HUMAN_MERGE",
+      "reason": "Release Manager: READY"
+    }
+  ],
+  "plan_files": [
+    "campusflow/errors.py",
+    "campusflow/service.py",
+    "campusflow/api.py",
+    "tests/product/test_service.py",
+    "tests/product/test_known_gaps.py"
+  ],
+  "plan_tasks": [
+    "TASK-01",
+    "TASK-02"
+  ],
+  "approved_plan_sha256": "7d15832f92725d1a6b101e961a9dc5c86a3918b963b5ec7edec387c07175b579",
+  "base_commit": "aa33956a7867ab970d6575c114c3456f378369f8",
+  "tests_before": {
+    "passed": 274,
+    "xfailed": 1
+  },
+  "implementation_attempts": 1,
+  "head_commit": "b6e3172a1d0b3af360d44998ecd4d78549653fc2",
+  "verify_attempts": 1,
+  "findings": [],
+  "evidence": {
+    "summary": "14-evidence-summary.md",
+    "traceability": "traceability.md",
+    "run_summary": "factory-run.json",
+    "status": "CONSOLIDATED",
+    "missing": [],
+    "agent_recommendation": "READY",
+    "agent_disagrees": false,
+    "agent_omitted_missing": []
+  }
+}

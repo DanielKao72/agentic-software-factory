@@ -1,0 +1,135 @@
+{
+  "change_id": "CR-003",
+  "status": "READY_FOR_HUMAN_MERGE",
+  "requirements": "APPROVED",
+  "plan": "APPROVED",
+  "implementation": "COMPLETE",
+  "test_analysis": "COMPLETE",
+  "verification": {
+    "status": "PASS",
+    "tests": 277,
+    "failed": 0,
+    "lint": "PASS",
+    "integrity": "PASS",
+    "tests_before": {
+      "passed": 274,
+      "xfailed": 1
+    },
+    "source": "07-verification.txt"
+  },
+  "review": {
+    "status": "PASS",
+    "must_fix": 0,
+    "should_fix": 0,
+    "optional": 0
+  },
+  "security": {
+    "status": "PASS",
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "scanners": {
+      "semgrep": {
+        "status": "OK",
+        "count": 0,
+        "high": 0
+      },
+      "pip_audit": {
+        "status": "OK",
+        "count": 0,
+        "high": 0
+      },
+      "secrets": {
+        "status": "OK",
+        "count": 0,
+        "high": 0
+      }
+    },
+    "rescan": {}
+  },
+  "evidence": {
+    "summary": "14-evidence-summary.md",
+    "traceability": "traceability.md",
+    "run_summary": "factory-run.json",
+    "status": "CONSOLIDATED",
+    "missing": [],
+    "agent_recommendation": "READY",
+    "agent_disagrees": false,
+    "agent_omitted_missing": []
+  },
+  "human_gates": {
+    "product_owner": "APPROVED",
+    "tech_lead": "APPROVED",
+    "reviewer": "NOT_NEEDED",
+    "release_manager": "READY"
+  },
+  "branch": "factory/CR-003",
+  "base_commit": "aa33956a7867ab970d6575c114c3456f378369f8",
+  "head_commit": "b6e3172a1d0b3af360d44998ecd4d78549653fc2",
+  "changed_files": [
+    "campusflow/api.py",
+    "campusflow/errors.py",
+    "campusflow/service.py",
+    "tests/product/test_known_gaps.py"
+  ],
+  "fix_rounds": {
+    "used": 0,
+    "max": 2
+  },
+  "findings": [],
+  "decisions": [
+    {
+      "gate": "plan",
+      "decision": "MODIFIED",
+      "by": "Daniel Kao / Tech Lead",
+      "at": "2026-12-03T15:03:39+00:00",
+      "reason": "El plan va bien, pero falta agregar tests/product/test_known_gaps.py a files_to_touch y a TASK-03. Cambios: (1) en ese archivo, quitar xfail de test_duplicate_registration_is_rejected, conservar su nombre y su assert, y esperar DuplicateRegistrationError en el segundo registro; (2) rechazar duplicados si la persona esta ACTIVE o WAITLISTED, y probar ambos casos; (3) el rechazo no cambia las inscripciones ni el orden de espera; (4) tras cancelar, la persona puede registrarse otra vez, con test; (5) la API responde 409 ante un duplicado; (6) no borrar, renombrar ni debilitar tests existentes; (7) la regla va en Service y usa has_registration. Fuera de alcance: docs y migrar datos existentes."
+    },
+    {
+      "gate": "plan",
+      "decision": "APPROVED",
+      "by": "Frida Pineada & Daniel Kao / Product Owner + Tech Lead",
+      "at": "2026-12-03T15:36:56+00:00",
+      "reason": "El plan incluye los cambios pedidos y cubre AC-CR003.1 a AC-CR003.4. Siguen vigentes todos los puntos del MODIFIED. Al corregir test_duplicate_registration_is_rejected, conserva su nombre y su assert, y comprueba con pytest.raises que el segundo registro lanza DuplicateRegistrationError. No borres, renombres ni debilites otros tests."
+    },
+    {
+      "gate": "release",
+      "decision": "READY",
+      "by": "Frida Pineda / Release Manager",
+      "at": "2026-12-03T16:40:33+00:00",
+      "reason": "Se cumplen AC-CR003.1 a AC-CR003.4: 277 tests pasan y Review y Security no tienen hallazgos. Riesgos aceptados: el 409 se comprobo a mano y no tiene test automatico, dos solicitudes simultaneas podrian duplicar porque la base de datos no lo impide, los duplicados previos no se limpian, queda un comentario desactualizado en repository.py, y los agentes revisores usaron gemini-3.5-flash-lite."
+    }
+  ],
+  "metrics": {
+    "llm_calls": 41,
+    "rate_limit_retries": 4,
+    "overload_retries": 32,
+    "human_interventions": 3,
+    "coder_review_iterations": 0
+  },
+  "artifacts": {
+    "00-change-request.md": "f0870ab11c51025d9f670ca0520b9b3687a1882b76450ad7ebe66be5ce66d7f2",
+    "01-intake-report.md": "6eb786a2e96e70b6ef5b8414a22486fa1f37687c6461d4f1923b2beed75b310c",
+    "03-implementation-plan.md": "7d15832f92725d1a6b101e961a9dc5c86a3918b963b5ec7edec387c07175b579",
+    "03-implementation-plan.r1.md": "2e0e384f4ccdc2132fb989f9295edba3c6517f356affdf840dec5d532a5e070f",
+    "04-human-plan-approval.md": "9445967940a867a3ed9cec3907451eba5bfd23aae0301ba3db11636f8c11a5dc",
+    "05-coder-report.md": "47585f4ff316a6524b588e542a9384fa3e32e01274082496bb181705d50ba1fb",
+    "06-test-analysis.md": "77ec46336bed7b0d86b702c1c33410aa845b19e9bc7f5e3f3739b1a423dba93c",
+    "07-junit-base.xml": "ce846a6d808d2d4f1ec423d63491a52ec23e0d996b62d1545fbd4924af3da101",
+    "07-junit.xml": "677ad947fab634fb0016a3a124dc5afbb61565b585377ae8f65aa09a24db3270",
+    "07-verification.txt": "08ae9569fe347fa8d17df155b38c95753c69c188ed67fca79bfa61e3076ae960",
+    "08-review-report.md": "b48708deb62b0888d86848d96be249a463ff4912db2e3bd462e5952fc4155b33",
+    "09-security-report.md": "3d17143b454d6a4034ea00703fa6d4c09814e47468ed2e249222c0ca83e92cad",
+    "14-evidence-summary.md": "878bd9664cf303e0b278386325452c04e525fb22b2302b1e8ecdb232fcc6dc72",
+    "15-release-decision.json": "1b035c373d4f05f84b69e98316e773aa2eb4a42a63c15e1f27147681a2b0f346",
+    "context-log.json": "946e1c4b8251f48222a6a7ef9ac215bfceed835ec9c88fecda79728c3d3059c8",
+    "factory-state.json": "ed5f2db06682d32cee70279541f143629320a2c30a49e2b3709352dc2ddddbde",
+    "findings.json": "25ed8281d750d75291c0266536ed0a1825657ad305f00ca9e584179a4f0e61da",
+    "pip-audit.json": "f1bd71eab2b00f76ad125d39ad7bbd1bde8a0da8a9930cb65cd5ac475a05560b",
+    "run-log.jsonl": "8b26d0a638d74e4c468a656b8294b0e8f8208397f5d4f99af727f1985fb25f9b",
+    "secrets.json": "20fae11b9f2ccd7e77cb25a1711f86c46166b339b8f5024ebf3ecae17db8ddb4",
+    "semgrep.json": "120a5f8bc24c641c49ef2368549004c7501ae473d654461f17c475b32f16dd84",
+    "traceability.md": "c06fde17f54eca62c2671da4c520c43a1ba4c613de445bdfff01102ee69eedbb"
+  },
+  "generated_at": "2026-12-03T16:40:33+00:00"
+}

@@ -1,0 +1,68 @@
+{"at": "2026-12-03T14:47:42+00:00", "event": "run_created", "source": "CR-003-duplicate-registration.md"}
+{"at": "2026-12-03T14:47:42+00:00", "event": "agent_started", "agent": "intake", "provided": ["docs/REQUIREMENTS.md", "docs/SPEC.md", "docs/ARCHITECTURE.md", "docs/REPO_MAP.md", "runs/CR-003/00-change-request.md"]}
+{"at": "2026-12-03T14:47:49+00:00", "event": "model_retry", "attempt": 1, "delay_s": 2.1, "error": "503", "model": "gemini-3.7-flash"}
+{"at": "2026-12-03T14:48:00+00:00", "event": "model_retry", "attempt": 2, "delay_s": 4.85, "error": "503", "model": "gemini-3.7-flash", "switched_to": "gemini-3.6-flash"}
+{"at": "2026-12-03T14:48:07+00:00", "event": "model_retry", "attempt": 3, "delay_s": 9.01, "error": "503", "model": "gemini-3.6-flash"}
+{"at": "2026-12-03T14:48:18+00:00", "event": "model_retry", "attempt": 4, "delay_s": 16.97, "error": "503", "model": "gemini-3.6-flash", "switched_to": "gemini-3.5-flash"}
+{"at": "2026-12-03T14:48:36+00:00", "event": "model_retry", "attempt": 5, "delay_s": 33.9, "error": "503", "model": "gemini-3.5-flash"}
+{"at": "2026-12-03T14:49:11+00:00", "event": "model_retry", "attempt": 6, "delay_s": 65.6, "error": "503", "model": "gemini-3.5-flash", "switched_to": "gemini-3.5-flash-lite"}
+{"at": "2026-12-03T14:50:56+00:00", "event": "agent_finished", "agent": "intake", "verdict": "PROCEED", "error": ""}
+{"at": "2026-12-03T14:50:56+00:00", "event": "transition", "to": "PLANNING", "reason": "intake: PROCEED", "by": "orchestrator"}
+{"at": "2026-12-03T14:50:56+00:00", "event": "agent_started", "agent": "planner", "provided": ["docs/REQUIREMENTS.md", "docs/SPEC.md", "docs/ARCHITECTURE.md", "docs/REPO_MAP.md", "runs/CR-003/00-change-request.md", "runs/CR-003/01-intake-report.md"]}
+{"at": "2026-12-03T14:50:59+00:00", "event": "model_retry", "attempt": 1, "delay_s": 3.56, "error": "503", "model": "gemini-3.7-flash"}
+{"at": "2026-12-03T14:51:08+00:00", "event": "model_retry", "attempt": 2, "delay_s": 5.36, "error": "503", "model": "gemini-3.7-flash", "switched_to": "gemini-3.6-flash"}
+{"at": "2026-12-03T14:51:14+00:00", "event": "model_retry", "attempt": 3, "delay_s": 9.87, "error": "503", "model": "gemini-3.6-flash"}
+{"at": "2026-12-03T14:51:26+00:00", "event": "model_retry", "attempt": 4, "delay_s": 16.64, "error": "503", "model": "gemini-3.6-flash", "switched_to": "gemini-3.5-flash"}
+{"at": "2026-12-03T14:51:55+00:00", "event": "model_retry", "attempt": 5, "delay_s": 32.96, "error": "503", "model": "gemini-3.5-flash"}
+{"at": "2026-12-03T14:52:32+00:00", "event": "model_retry", "attempt": 6, "delay_s": 65.71, "error": "503", "model": "gemini-3.5-flash", "switched_to": "gemini-3.5-flash-lite"}
+{"at": "2026-12-03T14:55:05+00:00", "event": "agent_finished", "agent": "planner", "verdict": "PLAN_READY", "error": ""}
+{"at": "2026-12-03T14:55:05+00:00", "event": "transition", "to": "WAITING_PLAN_APPROVAL", "reason": "plan with 3 task(s) ready", "by": "orchestrator"}
+{"at": "2026-12-03T15:03:39+00:00", "event": "transition", "to": "PLANNING", "reason": "re-plan with Tech Lead modifications", "by": "Daniel Kao / Tech Lead"}
+{"at": "2026-12-03T15:03:39+00:00", "event": "agent_started", "agent": "planner", "provided": ["docs/REQUIREMENTS.md", "docs/SPEC.md", "docs/ARCHITECTURE.md", "docs/REPO_MAP.md", "runs/CR-003/00-change-request.md", "runs/CR-003/01-intake-report.md", "runs/CR-003/04-human-plan-approval.md"]}
+{"at": "2026-12-03T15:03:44+00:00", "event": "model_retry", "attempt": 1, "delay_s": 3.99, "error": "503", "model": "gemini-3.7-flash"}
+{"at": "2026-12-03T15:03:56+00:00", "event": "model_retry", "attempt": 2, "delay_s": 5.02, "error": "503", "model": "gemini-3.7-flash", "switched_to": "gemini-3.6-flash"}
+{"at": "2026-12-03T15:10:57+00:00", "event": "model_retry", "attempt": 3, "delay_s": 8.9, "error": "503", "model": "gemini-3.6-flash"}
+{"at": "2026-12-03T15:11:36+00:00", "event": "model_retry", "attempt": 4, "delay_s": 16.59, "error": "503", "model": "gemini-3.6-flash", "switched_to": "gemini-3.5-flash"}
+{"at": "2026-12-03T15:12:00+00:00", "event": "model_retry", "attempt": 5, "delay_s": 32.96, "error": "503", "model": "gemini-3.5-flash"}
+{"at": "2026-12-03T15:12:34+00:00", "event": "model_retry", "attempt": 6, "delay_s": 65.02, "error": "503", "model": "gemini-3.5-flash", "switched_to": "gemini-3.5-flash-lite"}
+{"at": "2026-12-03T15:14:32+00:00", "event": "agent_finished", "agent": "planner", "verdict": "PLAN_READY", "error": ""}
+{"at": "2026-12-03T15:14:32+00:00", "event": "transition", "to": "WAITING_PLAN_APPROVAL", "reason": "plan with 2 task(s) ready", "by": "orchestrator"}
+{"at": "2026-12-03T15:36:56+00:00", "event": "transition", "to": "IMPLEMENTING", "reason": "plan approved by a human", "by": "Frida Pineada & Daniel Kao / Product Owner + Tech Lead"}
+{"at": "2026-12-03T15:36:57+00:00", "event": "worktree_ready", "path": "C:\\Users\\danik\\Documents\\Repositorios\\agentic-software-factory\\.factory\\worktrees\\CR-003", "base": "aa33956a7867ab970d6575c114c3456f378369f8"}
+{"at": "2026-12-03T15:45:38+00:00", "event": "baseline_tests", "summary": "274 passed, 1 xfailed, 1 warning in 518.70s (0:08:38)"}
+{"at": "2026-12-03T15:45:38+00:00", "event": "agent_started", "agent": "coder", "provided": ["docs/REQUIREMENTS.md", "docs/SPEC.md", "docs/ARCHITECTURE.md", "docs/REPO_MAP.md", "runs/CR-003/00-change-request.md", "runs/CR-003/03-implementation-plan.md", "runs/CR-003/04-human-plan-approval.md"]}
+{"at": "2026-12-03T15:45:44+00:00", "event": "model_retry", "attempt": 1, "delay_s": 2.19, "error": "503", "model": "gemini-3.5-flash"}
+{"at": "2026-12-03T15:45:56+00:00", "event": "model_retry", "attempt": 2, "delay_s": 4.06, "error": "503", "model": "gemini-3.5-flash", "switched_to": "gemini-3.6-flash"}
+{"at": "2026-12-03T15:46:01+00:00", "event": "model_retry", "attempt": 3, "delay_s": 9.88, "error": "503", "model": "gemini-3.6-flash"}
+{"at": "2026-12-03T15:46:15+00:00", "event": "model_retry", "attempt": 4, "delay_s": 17.32, "error": "503", "model": "gemini-3.6-flash", "switched_to": "gemini-3.7-flash"}
+{"at": "2026-12-03T15:46:35+00:00", "event": "model_retry", "attempt": 5, "delay_s": 33.12, "error": "503", "model": "gemini-3.7-flash"}
+{"at": "2026-12-03T15:47:10+00:00", "event": "model_retry", "attempt": 6, "delay_s": 65.65, "error": "503", "model": "gemini-3.7-flash", "switched_to": "gemini-3.5-flash-lite"}
+{"at": "2026-12-03T15:59:39+00:00", "event": "agent_finished", "agent": "coder", "verdict": "IMPLEMENTED", "error": ""}
+{"at": "2026-12-03T15:59:39+00:00", "event": "transition", "to": "TEST_ANALYSIS", "reason": "coder attempt 1 committed", "by": "orchestrator"}
+{"at": "2026-12-03T15:59:39+00:00", "event": "agent_started", "agent": "test_analyst", "provided": ["docs/REQUIREMENTS.md", "docs/SPEC.md", "runs/CR-003/00-change-request.md", "runs/CR-003/03-implementation-plan.md", "git diff main...factory/CR-003"]}
+{"at": "2026-12-03T16:08:47+00:00", "event": "model_retry", "attempt": 1, "delay_s": 3.51, "error": "503", "model": "gemini-3.5-flash"}
+{"at": "2026-12-03T16:08:54+00:00", "event": "model_retry", "attempt": 2, "delay_s": 4.3, "error": "503", "model": "gemini-3.5-flash", "switched_to": "gemini-3.6-flash"}
+{"at": "2026-12-03T16:08:58+00:00", "event": "model_retry", "error": "429", "quota": "GenerateRequestsPerDayPerProjectPerModel-FreeTier", "model": "gemini-3.6-flash", "switched_to": "gemini-3.7-flash"}
+{"at": "2026-12-03T16:08:59+00:00", "event": "model_retry", "attempt": 1, "delay_s": 3.98, "error": "503", "model": "gemini-3.7-flash"}
+{"at": "2026-12-03T16:09:12+00:00", "event": "model_retry", "attempt": 2, "delay_s": 4.87, "error": "503", "model": "gemini-3.7-flash", "switched_to": "gemini-3.5-flash-lite"}
+{"at": "2026-12-03T16:17:39+00:00", "event": "agent_finished", "agent": "test_analyst", "verdict": "NO_GAPS", "error": ""}
+{"at": "2026-12-03T16:17:39+00:00", "event": "transition", "to": "VERIFYING", "reason": "test analysis NO_GAPS", "by": "orchestrator"}
+{"at": "2026-12-03T16:25:34+00:00", "event": "verification", "status": "PASS", "tests": 277, "failed": 0, "xfailed": 0, "lint": "PASS", "integrity": "PASS", "failing_checks": [], "tests_before": {"passed": 274, "xfailed": 1}, "attempt": 1}
+{"at": "2026-12-03T16:25:34+00:00", "event": "transition", "to": "REVIEWING", "reason": "verification PASS", "by": "orchestrator"}
+{"at": "2026-12-03T16:26:06+00:00", "event": "security_scans", "semgrep": {"status": "OK", "count": 0, "high": 0}, "pip_audit": {"status": "OK", "count": 0, "high": 0}, "secrets": {"status": "OK", "count": 0, "high": 0}}
+{"at": "2026-12-03T16:26:07+00:00", "event": "agent_started", "agent": "reviewer", "provided": ["docs/REQUIREMENTS.md", "docs/SPEC.md", "docs/ARCHITECTURE.md", "runs/CR-003/00-change-request.md", "runs/CR-003/03-implementation-plan.md", "git diff main...factory/CR-003", "runs/CR-003/07-verification.txt"]}
+{"at": "2026-12-03T16:26:07+00:00", "event": "model_retry", "error": "429", "quota": "daily (already exhausted)", "model": "gemini-3.6-flash", "switched_to": "gemini-3.5-flash"}
+{"at": "2026-12-03T16:26:07+00:00", "event": "model_retry", "error": "429", "quota": "GenerateRequestsPerDayPerProjectPerModel-FreeTier", "model": "gemini-3.5-flash", "switched_to": "gemini-3.7-flash"}
+{"at": "2026-12-03T16:26:11+00:00", "event": "model_retry", "attempt": 1, "delay_s": 2.85, "error": "503", "model": "gemini-3.7-flash"}
+{"at": "2026-12-03T16:26:22+00:00", "event": "model_retry", "attempt": 2, "delay_s": 4.93, "error": "503", "model": "gemini-3.7-flash", "switched_to": "gemini-3.5-flash-lite"}
+{"at": "2026-12-03T16:26:56+00:00", "event": "agent_finished", "agent": "reviewer", "verdict": "PASS", "error": ""}
+{"at": "2026-12-03T16:26:56+00:00", "event": "agent_started", "agent": "security", "provided": ["docs/REQUIREMENTS.md", "docs/ARCHITECTURE.md", "runs/CR-003/00-change-request.md", "git diff main...factory/CR-003", "runs/CR-003/07-verification.txt", "runs/CR-003/semgrep.json", "runs/CR-003/pip-audit.json", "runs/CR-003/secrets.json"]}
+{"at": "2026-12-03T16:26:56+00:00", "event": "model_retry", "error": "429", "quota": "daily (already exhausted)", "model": "gemini-3.6-flash", "switched_to": "gemini-3.7-flash"}
+{"at": "2026-12-03T16:26:57+00:00", "event": "model_retry", "attempt": 1, "delay_s": 2.33, "error": "503", "model": "gemini-3.7-flash"}
+{"at": "2026-12-03T16:27:11+00:00", "event": "model_retry", "attempt": 2, "delay_s": 4.28, "error": "503", "model": "gemini-3.7-flash", "switched_to": "gemini-3.5-flash-lite"}
+{"at": "2026-12-03T16:28:08+00:00", "event": "agent_finished", "agent": "security", "verdict": "PASS", "error": ""}
+{"at": "2026-12-03T16:28:08+00:00", "event": "transition", "to": "CONSOLIDATING_EVIDENCE", "reason": "review and security: no findings", "by": "orchestrator"}
+{"at": "2026-12-03T16:28:08+00:00", "event": "agent_started", "agent": "evidence", "provided": ["runs/CR-003/00-change-request.md", "runs/CR-003/01-intake-report.md", "runs/CR-003/03-implementation-plan.md", "runs/CR-003/03-implementation-plan.r1.md", "runs/CR-003/04-human-plan-approval.md", "runs/CR-003/05-coder-report.md", "runs/CR-003/06-test-analysis.md", "runs/CR-003/08-review-report.md", "runs/CR-003/09-security-report.md", "runs/CR-003/traceability.md", "runs/CR-003/07-verification.txt", "runs/CR-003/factory-state.json", "runs/CR-003/findings.json", "runs/CR-003/factory-run.json"]}
+{"at": "2026-12-03T16:28:23+00:00", "event": "agent_finished", "agent": "evidence", "verdict": "READY", "error": ""}
+{"at": "2026-12-03T16:28:23+00:00", "event": "transition", "to": "WAITING_RELEASE_DECISION", "reason": "evidence consolidated (missing: 0; agent recommends READY)", "by": "orchestrator"}
+{"at": "2026-12-03T16:40:33+00:00", "event": "transition", "to": "READY_FOR_HUMAN_MERGE", "reason": "Release Manager: READY", "by": "Frida Pineda / Release Manager"}

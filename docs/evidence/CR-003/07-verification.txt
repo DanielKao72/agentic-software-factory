@@ -1,0 +1,30 @@
+# Verification gate - CR-003 (attempt 1)
+branch: factory/CR-003  base: aa33956a7867ab970d6575c114c3456f378369f8  head: b6e3172a1d0b3af360d44998ecd4d78549653fc2
+tests before (base): {'passed': 274, 'xfailed': 1}
+tests after: {'passed': 277}
+
+## pytest: PASS (277 passed, 1 warning in 469.90s (0:07:49)) [473.3s]
+........................................................................ [ 25%]
+........................................................................ [ 51%]
+........................................................................ [ 77%]
+.............................................................            [100%]
+============================== warnings summary ===============================
+factory_app\workflows.py:12
+  C:\Users\danik\Documents\Repositorios\agentic-software-factory\.factory\worktrees\CR-003\factory_app\workflows.py:12: DeprecationWarning: SequentialAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    planning_pipeline = SequentialAgent(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+277 passed, 1 warning in 469.90s (0:07:49)
+
+## ruff: PASS (clean) [0.4s]
+All checks passed!
+
+## contract: PASS (VERIFY_REPO: PASS) [0.4s]
+REPO_CONTRACT: PASS
+
+VERIFY_REPO: PASS
+
+## integrity: PASS (clean) [0.6s]
+no violations
+
+RESULT: PASS

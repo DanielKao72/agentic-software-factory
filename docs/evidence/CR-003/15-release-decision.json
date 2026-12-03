@@ -1,0 +1,20 @@
+{
+  "change_id": "CR-003",
+  "decision": "READY",
+  "status": "READY_FOR_HUMAN_MERGE",
+  "reason": "Se cumplen AC-CR003.1 a AC-CR003.4: 277 tests pasan y Review y Security no tienen hallazgos. Riesgos aceptados: el 409 se comprobo a mano y no tiene test automatico, dos solicitudes simultaneas podrian duplicar porque la base de datos no lo impide, los duplicados previos no se limpian, queda un comentario desactualizado en repository.py, y los agentes revisores usaron gemini-3.5-flash-lite.",
+  "by": "Frida Pineda / Release Manager",
+  "name": "Frida Pineda",
+  "role": "Release Manager",
+  "at": "2026-12-03T16:40:33+00:00",
+  "branch": "factory/CR-003",
+  "base_commit": "aa33956a7867ab970d6575c114c3456f378369f8",
+  "head_commit": "b6e3172a1d0b3af360d44998ecd4d78549653fc2",
+  "evidence_sha256": {
+    "14-evidence-summary.md": "878bd9664cf303e0b278386325452c04e525fb22b2302b1e8ecdb232fcc6dc72",
+    "traceability.md": "dcb4cafaa7d16ecd9ef24882fe550e24b55adfdab4ea4890dde0c71a9538afbf",
+    "factory-run.json": "64e77f70d1e2774ea5d01082737ca94d1da363b42f24381d4dd986412d6f01ad"
+  },
+  "evidence_recommendation": "READY",
+  "merge": "human-only; the factory never merges"
+}

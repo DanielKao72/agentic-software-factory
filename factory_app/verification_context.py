@@ -21,6 +21,11 @@ THREAD_ID = re.compile(r"(thread id )\d+", re.IGNORECASE)
 MIN_CONTEXT_CHARS = 512
 
 
+def is_archived_report(name: str) -> bool:
+    revision = re.fullmatch(r"(.+)\.r[0-9]+\.txt", name)
+    return revision is not None and f"{revision[1]}.txt" in REPORT_JUNIT
+
+
 def _one_line(text: str, limit: int = 350) -> str:
     value = " ".join(text.split())
     return value if len(value) <= limit else value[:limit - 3] + "..."

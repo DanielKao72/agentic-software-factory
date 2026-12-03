@@ -81,6 +81,14 @@ Full text and JUnit evidence are preserved. Agents can read authorized report pa
 using the `next_offset` returned by `read_repo_file` (up to 4,000 characters per page).
 The deterministic verification gate continues to run its original commands and criteria.
 
+Evidence Consolidator receives a prioritized initial request capped at 60,000 serialized
+characters. It gets `evidence.missing` first, followed by the current verification, human
+decisions, findings and traceability when they fit. Archived verification reports and
+other files that do not fit remain available under the same read permissions. The artifact
+inventory in `factory-run.json` retains their paths and hashes. Evidence can read allowed
+run artifacts in 4,000-character pages. The context logs record which files were provided
+and which were left available on demand. The global request cap also applies to later turns.
+
 | Setting | Default | Effect |
 |---|---:|---|
 | `FACTORY_VERIFICATION_CONTEXT_CHARS` | 8000 | Maximum characters per report projection, minimum 512 |

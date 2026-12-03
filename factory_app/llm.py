@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from typing import Any, TypeVar
 
 from google.adk.agents.invocation_context import LlmCallsLimitExceededError
+from google.genai import types
 
 from . import config
 
@@ -201,20 +202,38 @@ class ModelPacer:
 _PACER = ModelPacer()
 
 
-async def pace_model_call(callback_context: Any, llm_request: Any) -> None:
+def user_content(message: str) -> types.Content:
+    return types.Content(role="user", parts=[types.Part(text=message)])
+
+
+def serialized_input_chars(llm_request: Any) -> int:
+    return sum(len(content.model_dump_json(exclude_none=True))
+               for content in llm_request.contents) + len(llm_request.config.model_dump_json(
+        include={"system_instruction", "tools"}, exclude_none=True,
+    ))
+
+
+async def pace_model_call(callback_context: Any, llm_request: Any, *,
+                          initial_input_limit: int = 0) -> None:
     """Bound the serialized prompt locally before pacing or submitting a request."""
     limit = config.MODEL_MAX_INPUT_CHARS
-    if limit:
-        chars = sum(len(content.model_dump_json(exclude_none=True))
-                    for content in llm_request.contents)
-        chars += len(llm_request.config.model_dump_json(
-            include={"system_instruction", "tools"}, exclude_none=True
-        ))
-        if chars > limit:
+    initial_limit = 0
+    if initial_input_limit and len(llm_request.contents) == 1:
+        content = llm_request.contents[0]
+        if content.role == "user" and all(part.text is not None for part in content.parts or []):
+            initial_limit = initial_input_limit
+    if limit or initial_limit:
+        chars = serialized_input_chars(llm_request)
+        if limit and chars > limit:
             raise AgentPaused(
                 f"Model input has {chars} serialized characters, exceeding "
                 f"FACTORY_MODEL_MAX_INPUT_CHARS={limit}. Reduce context or page sizes "
                 "before resuming. No request was sent for this turn."
+            )
+        if initial_limit and chars > initial_limit:
+            raise AgentPaused(
+                f"Initial Evidence input has {chars} serialized characters, exceeding "
+                f"{initial_limit}. No request was sent for this turn."
             )
     await _PACER.wait(str(getattr(llm_request, "model", None) or "default"))
     return None
@@ -331,14 +350,13 @@ async def _run_once(agent: Any, message: str, initial_state: dict[str, Any]) -> 
     from google.adk.agents.run_config import RunConfig
     from google.adk.runners import Runner
     from google.adk.sessions import InMemorySessionService
-    from google.genai import types
 
     service = InMemorySessionService()
     session = await service.create_session(
         app_name="factory", user_id="factory", state=initial_state, session_id=uuid.uuid4().hex
     )
     runner = Runner(app_name="factory", agent=agent, session_service=service)
-    content = types.Content(role="user", parts=[types.Part(text=message)])
+    content = user_content(message)
     final_text, llm_calls = "", 0
     async for event in runner.run_async(
         user_id="factory",

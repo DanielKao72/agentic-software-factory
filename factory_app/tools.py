@@ -26,7 +26,7 @@ from .permissions import (
     normalize,
     require,
 )
-from .verification_context import REPORT_JUNIT
+from .verification_context import REPORT_JUNIT, is_archived_report
 
 MAX_READ_CHARS = 40_000
 MAX_REPORT_PAGE_CHARS = 4_000
@@ -170,8 +170,9 @@ def list_repo_files(prefix: str = "", tool_context: Any = None) -> dict:
 
 def read_repo_file(relative_path: str, tool_context: Any = None, offset: int = 0) -> dict:
     """Read a page of an allowlisted UTF-8 file. Pass next_offset for the next page."""
+    agent = _agent(tool_context)
     try:
-        rel = check_read(_agent(tool_context), relative_path, _run_files(tool_context))
+        rel = check_read(agent, relative_path, _run_files(tool_context))
         path = _resolve(tool_context, rel)
         if not 0 <= offset <= 10_000_000:
             raise PermissionDenied("offset must be a nonnegative character offset up to 10000000")
@@ -181,8 +182,10 @@ def read_repo_file(relative_path: str, tool_context: Any = None, offset: int = 0
         return {"ok": False, "error": "file does not exist"}
     if path.suffix.lower() in BINARY_SUFFIXES:
         return {"ok": False, "error": "binary file not supported"}
-    limit = (MAX_REPORT_PAGE_CHARS if rel.startswith("runs/") and path.name in REPORT_JUNIT
-             else MAX_READ_CHARS)
+    small_page = rel.startswith("runs/") and (
+        agent == "evidence" or path.name in REPORT_JUNIT or is_archived_report(path.name)
+    )
+    limit = MAX_REPORT_PAGE_CHARS if small_page else MAX_READ_CHARS
     with path.open(encoding="utf-8", errors="replace") as file:
         remaining = offset
         while remaining and (chunk := file.read(min(remaining, 8192))):

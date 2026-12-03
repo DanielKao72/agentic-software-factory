@@ -65,7 +65,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("reason")
     r.add_argument("--by", required=True)
 
-    w = sub.add_parser("rework", help="send the job back after an escalation")
+    w = sub.add_parser("rework", help="send the job back after an escalation, or "
+                       "from the release gate to the Coder")
     w.add_argument("cr")
     w.add_argument("note")
     w.add_argument("--by", required=True)

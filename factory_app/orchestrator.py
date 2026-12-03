@@ -89,7 +89,8 @@ NEXT_ACTION = {
     S.WAITING_FINDING_DECISIONS: 'factory decide {cr} <RF-NN|SEC-NN> ACCEPTED|REJECTED|MODIFIED|'
                                  'DEFERRED "<reason>" --by "<name / Human Reviewer>"',
     S.WAITING_RELEASE_DECISION: 'factory release {cr} READY|NOT_READY "<reason>" '
-                                '--by "<name / Release Manager>"',
+                                '--by "<name / Release Manager>" (or factory rework {cr} '
+                                '"<note>" --by "<name / role>" to send it back to the Coder)',
     S.WAITING_HUMAN: 'factory rework {cr} "<note>" --by "<name / role>"',
 }
 
@@ -379,9 +380,24 @@ class Orchestrator:
         return blockers
 
     def rework(self, note: str, by: str) -> dict:
-        """Send the run back after an escalation (WAITING_HUMAN -> the stage that escalated)."""
-        record = self._decision("rework", S.WAITING_HUMAN, "REWORK", note, by, {"REWORK"})
-        target = Status(self.state.get("escalated_from") or S.INTAKE_PENDING)
+        """Send the run back after an escalation (WAITING_HUMAN -> the stage that escalated),
+        or from Gate 3 to the Coder when a human finds a defect the reviewers missed."""
+        self._require_run()
+        at_release = self.status == S.WAITING_RELEASE_DECISION
+        record = self._decision(
+            "rework", S.WAITING_RELEASE_DECISION if at_release else S.WAITING_HUMAN,
+            "REWORK", note, by, {"REWORK"})
+        if at_release and self.state.get("findings"):
+            # A new review replaces the findings: never drop decisions humans already made.
+            raise GateError("rework from the release gate is only available when the review "
+                            "left no findings")
+        target = (S.IMPLEMENTING if at_release
+                  else Status(self.state.get("escalated_from") or S.INTAKE_PENDING))
+        if at_release:  # the old results do not cover the code the Coder will write now
+            self.state["rework_head"] = gitops.head(self.worktree)
+            self.state["implementation_attempts"] = 0
+            self.state["verification"] = {"status": "NOT_RUN"}
+            self.state["evidence"] = {"status": "PENDING"}
         if target == S.VERIFY_FAILED:  # human sends the job back to the Coder: fresh budget
             target = S.IMPLEMENTING
             self.state["implementation_attempts"] = 0
@@ -390,7 +406,7 @@ class Orchestrator:
 
 - By: {record['by']}
 - At: {record['at']}
-- Escalation reason: {self.state.get('status_reason', '')}
+- {"Previous status" if at_release else "Escalation"} reason: {self.state.get('status_reason', '')}
 
 {note.strip()}
 """)
@@ -458,6 +474,8 @@ class Orchestrator:
             return self._escalate(f"coder: {report.error or report.data.get('reason', 'ESCALATE')}")
         if not gitops.changed_files(self.worktree, self.state["base_commit"]):
             return self._escalate("coder reported IMPLEMENTED but committed no changes")
+        if gitops.head(self.worktree) == self.state.get("rework_head"):
+            return self._escalate("coder rework reported IMPLEMENTED but committed no changes")
         self.state["implementation"] = "COMPLETE"
         self.state["head_commit"] = gitops.head(self.worktree)
         self._transition(S.TEST_ANALYSIS, f"coder attempt {self.state['implementation_attempts']}"

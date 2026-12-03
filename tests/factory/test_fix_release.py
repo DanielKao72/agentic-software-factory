@@ -20,7 +20,13 @@ from tests.factory.scripted_replies import (
     SECURITY_PASS,
     reply,
 )
-from tests.factory.test_implementation_gate import SERVICE, _edit
+from tests.factory.test_implementation_gate import (
+    SERVICE,
+    _edit,
+    analyst_no_gaps,
+    approved_run,
+    coder_fixes_cr003,
+)
 from tests.factory.test_review_gate import BY, reviewed_run
 
 RM = "Frida Pineda / Release Manager"
@@ -323,6 +329,54 @@ def test_cli_release_not_ready_and_status(at_gate3, runs_dir, capsys):
     assert decision["status"] == "NOT_READY" and decision["reason"] == "wait for the demo"
     assert factory_main(["release", "CR-003", "READY", "again", "--by", RM]) == 1
     assert "not WAITING_RELEASE_DECISION" in capsys.readouterr().err
+
+
+# --- rework from Gate 3 --------------------------------------------------------------------
+
+TL = "Ana / Tech Lead"
+
+
+def released_clean(make_orch, *coder_replies):
+    """A run at Gate 3 with no findings, with scripted replies left for a second round."""
+    orch, st = approved_run(
+        make_orch, coder=[coder_fixes_cr003, *coder_replies],
+        test_analyst=[analyst_no_gaps, analyst_no_gaps], reviewer=[REVIEW_PASS, REVIEW_PASS],
+        security=[SECURITY_PASS, SECURITY_PASS], evidence=[EVIDENCE_READY, EVIDENCE_READY])
+    assert st["status"] == "WAITING_RELEASE_DECISION", st["status_reason"]
+    return orch
+
+
+def test_rework_from_release_repeats_every_gate(make_orch, runs_dir):
+    orch = released_clean(make_orch, coder_touch("human correction", fixed=()))
+    old_head, seen = orch.state["head_commit"], len(orch.state["history"])
+    st = orch.rework("move the rule to the service", by=TL)
+    assert [h["to"] for h in st["history"][seen:]] == [
+        "IMPLEMENTING", "TEST_ANALYSIS", "VERIFYING", "REVIEWING", "CONSOLIDATING_EVIDENCE",
+        "WAITING_RELEASE_DECISION"]
+    assert st["head_commit"] != old_head
+    assert st["human_gates"]["release"] == "PENDING"
+    assert st["decisions"][-1]["gate"] == "rework"
+    coder_call = [c for c in orch.runner.calls if c["agent"] == "coder"][-1]
+    assert "move the rule to the service" in coder_call["message"]
+    assert (runs_dir / "CR-003" / "07-verification.r1.txt").exists()
+
+
+def test_rework_from_release_without_new_commit_escalates(make_orch):
+    orch = released_clean(make_orch, reply("IMPLEMENTED", {}))
+    st = orch.rework("move the rule to the service", by=TL)
+    assert st["status"] == "WAITING_HUMAN"
+    assert "committed no changes" in st["status_reason"]
+    assert st["verification"]["status"] == "NOT_RUN"
+
+
+def test_rework_from_release_never_drops_decided_findings(make_orch):
+    orch = at_gate2(make_orch, coder=[coder_fix], reviewer=[RF01_RESOLVED],
+                    security=[SEC01_RESOLVED], evidence=[EVIDENCE_READY])
+    assert authorize(orch)["status"] == "WAITING_RELEASE_DECISION"
+    before = json.loads(json.dumps(orch.state))
+    with pytest.raises(GateError, match="left no findings"):
+        orch.rework("change it", by=TL)
+    assert orch.state == before
 
 
 # --- baseline evidence ------------------------------------------------------------------------

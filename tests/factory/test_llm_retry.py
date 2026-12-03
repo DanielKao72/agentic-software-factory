@@ -281,3 +281,104 @@ def test_gemini_api_key_is_accepted(monkeypatch):
     import os
 
     assert os.environ["GOOGLE_API_KEY"] == "test-not-a-real-key"  # pragma: allowlist secret
+
+
+def _input_quota_error():
+    return ClientError(429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "details": [
+        {"violations": [{"quotaId": "GenerateContentInputTokensPerModelPerMinute-FreeTier"}]}]}})
+
+
+def test_input_token_429_has_its_own_retry_budget(monkeypatch):
+    monkeypatch.setattr(config, "INPUT_TOKEN_RETRIES", 1)
+    calls, retries = [], []
+
+    def saturated():
+        calls.append(1)
+        raise _input_quota_error()
+
+    with pytest.raises(RateLimitExhausted, match="input-token quota") as exc:
+        call_with_retry(saturated, on_retry=retries.append, sleep=lambda _: None)
+    assert len(calls) == 2 and exc.value.kind == "input_tokens"
+    assert [entry["quota_kind"] for entry in retries] == ["input_tokens"]
+
+
+def test_input_quota_fallback_is_finite_and_uses_only_configured_models(monkeypatch):
+    from factory_app import llm
+
+    monkeypatch.setattr(config, "ensure_api_key", lambda: None)
+    monkeypatch.setattr(config, "INPUT_TOKEN_RETRIES", 0)
+    monkeypatch.setenv("FACTORY_FALLBACK_MODELS", "model-b,model-b")
+    used, retries = [], []
+
+    async def unavailable(agent, message, state):
+        used.append(agent.model)
+        raise _input_quota_error()
+
+    monkeypatch.setattr(llm, "_run_once", unavailable)
+
+    class Agent:
+        model = "model-a"
+
+    with pytest.raises(RateLimitExhausted, match="input-token quota"):
+        llm.run_agent(Agent(), "diagnostics", on_retry=retries.append)
+    assert used == ["model-a", "model-b"]
+    assert [event.get("switched_to") for event in retries] == ["model-b", None]
+    assert not llm._EXHAUSTED  # minute quota does not blacklist a model for the process
+
+
+def test_over_budget_adk_request_pauses_before_pacing(monkeypatch):
+    import asyncio
+
+    from google.adk.models.llm_request import LlmRequest
+    from google.genai import types
+
+    from factory_app import llm
+
+    monkeypatch.setattr(config, "MODEL_MAX_INPUT_CHARS", 200)
+    request = LlmRequest(model="model-a", contents=[
+        types.Content(role="user", parts=[types.Part(text="a" * 201)]),
+    ])
+
+    async def should_not_send(model):
+        raise AssertionError("input check should run before pacing")
+
+    monkeypatch.setattr(llm._PACER, "wait", should_not_send)
+    with pytest.raises(llm.AgentPaused, match="No request was sent"):
+        asyncio.run(llm.pace_model_call(None, request))
+
+
+def test_wrapped_adk_call_limit_pauses_without_replay():
+    from google.adk.agents.invocation_context import LlmCallsLimitExceededError
+
+    from factory_app.llm import AgentPaused
+
+    calls = []
+
+    def limited():
+        calls.append(1)
+        raise ExceptionGroup("ADK", [LlmCallsLimitExceededError("limit")])
+
+    with pytest.raises(AgentPaused, match="FACTORY_MAX_AGENT_STEPS"):
+        call_with_retry(limited, sleep=lambda _: None)
+    assert len(calls) == 1
+
+
+def test_models_already_at_daily_quota_are_not_called_again(monkeypatch):
+    from factory_app import llm
+
+    llm._EXHAUSTED.update(("model-a", "model-b"))
+    with pytest.raises(RateLimitExhausted, match="daily quota"):
+        _run_agent_with(monkeypatch, [])
+    assert _run_agent_with.last[1] == []
+
+
+def test_cli_reports_controlled_pause_with_resume_command(monkeypatch, capsys, runs_dir):
+    from factory_app.llm import AgentPaused
+    from scripts import factory
+
+    def pause(orch):
+        raise AgentPaused("ADK invocation limit reached")
+
+    monkeypatch.setattr(factory.Orchestrator, "resume", pause)
+    assert factory.main(["resume", "CR-002"]) == 75
+    assert "ADK invocation limit reached" in capsys.readouterr().err

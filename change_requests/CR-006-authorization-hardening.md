@@ -21,12 +21,12 @@ con el riesgo de modificación no autorizada de eventos y escalamiento de privil
   actualización pasa esos valores a `CampusFlowService.update_event`.
 - `8fbff37:campusflow/service.py:24-38`: el servicio compara la identidad con la del
   propietario o permite el cambio cuando recibe el rol de administrador.
-- [Plan aprobado](../runs/CR-002/03-implementation-plan.md), líneas 35–45 y 64–68, y
-  [aprobación humana](../runs/CR-002/04-human-plan-approval.md), líneas 10 y 21. Exigen
+- [Plan aprobado](../docs/evidence/CR-002/03-implementation-plan.md), líneas 35–45 y 64–68, y
+  [aprobación humana](../docs/evidence/CR-002/04-human-plan-approval.md), líneas 10 y 21. Exigen
   una identidad y un rol controlados por el servidor y pruebas de escalamiento.
-- [Reviewer](../runs/CR-002/08-review-report.md), líneas 1–4 y 12–14. Registró `PASS`
+- [Reviewer](../docs/evidence/CR-002/08-review-report.md), líneas 1–4 y 12–14. Registró `PASS`
   sin hallazgos y citó la cabecera de administrador como evidencia del caso permitido.
-- [Security](../runs/CR-002/09-security-report.md), líneas 1–7 y 17. Registró `PASS`
+- [Security](../docs/evidence/CR-002/09-security-report.md), líneas 1–7 y 17. Registró `PASS`
   sin hallazgos al evaluar la comprobación del servicio y la dependencia de FastAPI.
   Ninguno de los dos informes comprobó la procedencia autenticada de la identidad y el rol.
 

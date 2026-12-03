@@ -1,0 +1,20 @@
+{
+  "change_id": "CR-002",
+  "decision": "NOT_READY",
+  "status": "NOT_READY",
+  "reason": "CR-006 (HIGH): bloqueo de liberaci\u00f3n por identidad y privilegios de cliente sin validaci\u00f3n autenticada en 8fbff37; afecta AC-CR002.3.",
+  "by": "Release Manager",
+  "name": "[reservado]",
+  "role": "Release Manager",
+  "at": "2026-12-03T22:11:17+00:00",
+  "branch": "factory/CR-002",
+  "base_commit": "91d63158c684d99e8d14d4f945668ac072149931",
+  "head_commit": "8fbff37a37c18b187a9b6d4c262f0dfb11b41358",
+  "evidence_sha256": {
+    "14-evidence-summary.md": "e8ba211427a99127a0c41f96ed818dc6adc9aa9c41f6821306aa60fd6d34030c",
+    "traceability.md": "2ff2f3f3c094c6e544a923e574f1492541d966000e3f4d430bbb7a8265cfdef5",
+    "factory-run.json": "ce6c4f0d5a405b59655eb3395c9e1f0e2bee17f833d8d01325ebddfb93560b22"
+  },
+  "evidence_recommendation": "READY",
+  "merge": "human-only; the factory never merges"
+}

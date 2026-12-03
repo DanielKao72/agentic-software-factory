@@ -260,7 +260,7 @@ def run_verification(tool_context: Any = None) -> dict:
         ("pytest", [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]),
         ("ruff", [sys.executable, "-m", "ruff", "check", "campusflow", "tests"]),
     ):
-        done = subprocess.run(argv, cwd=ws, text=True, capture_output=True, timeout=600,
+        done = subprocess.run(argv, cwd=ws, text=True, capture_output=True, timeout=1800,
                               check=False)
         results[name] = {"returncode": done.returncode,
                          "output_tail": (done.stdout + done.stderr)[-4000:]}

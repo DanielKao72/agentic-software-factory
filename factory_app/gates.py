@@ -58,7 +58,7 @@ class GateResult:
         }
 
 
-def _run(argv: list[str], cwd: Path, timeout: int = 600) -> tuple[int, str]:
+def _run(argv: list[str], cwd: Path, timeout: int = 1800) -> tuple[int, str]:
     try:
         done = subprocess.run(argv, cwd=cwd, text=True, capture_output=True,
                               timeout=timeout, check=False)

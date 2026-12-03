@@ -18,12 +18,14 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from factory_app.llm import RateLimitExhausted  # noqa: E402
+from factory_app import base_migration, gitops  # noqa: E402
+from factory_app.llm import AgentPaused  # noqa: E402
 from factory_app.orchestrator import GateError, Orchestrator, next_action  # noqa: E402
 from factory_app.state import IllegalTransition  # noqa: E402
 
@@ -69,6 +71,17 @@ def build_parser() -> argparse.ArgumentParser:
     w.add_argument("cr")
     w.add_argument("note")
     w.add_argument("--by", required=True)
+
+    m = sub.add_parser("migrate-base", help="Preview or authorize a run base migration")
+    m.add_argument("cr")
+    m.add_argument("--to", help="Full commit SHA of the approved infrastructure base")
+    mode = m.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true", help="Preview only (default)")
+    mode.add_argument("--apply", action="store_true", help="Apply the reviewed migration")
+    mode.add_argument("--recover", action="store_true", help="Recover an interrupted migration")
+    m.add_argument("--approve", help="Approval digest printed by dry-run")
+    m.add_argument("--by", default="", help="Name / Tech Lead")
+    m.add_argument("--reason", default="", help="Explicit human authorization")
     return p
 
 
@@ -84,6 +97,11 @@ def print_summary(st: dict, blockers: list[str] | None = None) -> None:
     print(f"METRICS: llm_calls={m['llm_calls']} rate_limit_retries={m['rate_limit_retries']} "
           f"overload_retries={m.get('overload_retries', 0)} "
           f"human_interventions={m['human_interventions']}")
+    if migrations := st.get("base_migrations"):
+        latest = migrations[-1]
+        print(f"BASE:    {latest['old_base'][:12]} -> {latest['new_base'][:12]}")
+        if st["verification"].get("base_commit") != st["base_commit"]:
+            print("VERIFY:  previous result predates the current base")
     pending = [f for f in st.get("findings", []) if f["decision"] is None]
     if pending and st["status"] == "WAITING_FINDING_DECISIONS":
         print("PENDING FINDINGS (details in runs/<CR>/findings.json):")
@@ -97,40 +115,70 @@ def print_summary(st: dict, blockers: list[str] | None = None) -> None:
     print(f"NEXT:    {next_action(st)}")
 
 
+def _migrate(args: argparse.Namespace, orch: Orchestrator) -> int:
+    if args.recover:
+        if args.to or args.approve:
+            raise base_migration.MigrationError("Recovery uses the pending transaction.")
+        result = base_migration.recover(orch, by=args.by, reason=args.reason)
+    elif not args.to:
+        raise base_migration.MigrationError("Specify the reviewed target commit with --to.")
+    elif args.apply:
+        result = base_migration.apply(
+            orch, args.to, approval=args.approve or "", by=args.by, reason=args.reason,
+        )
+    else:
+        result = base_migration.preview(orch, args.to)
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+def _mutate(args: argparse.Namespace, orch: Orchestrator) -> dict:
+    if args.command == "start":
+        return orch.start()
+    if args.command == "resume":
+        return orch.resume()
+    if args.command == "clarify":
+        return orch.clarify(args.text, args.by, args.decision)
+    if args.command == "approve":
+        return orch.approve_plan(args.decision, args.reason, args.by)
+    if args.command == "rework":
+        return orch.rework(args.note, args.by)
+    if args.command == "decide":
+        return orch.decide(args.finding, args.decision, args.reason, args.by)
+    if args.command == "release":
+        return orch.release(args.decision, args.reason, args.by)
+    raise GateError(f"unknown command {args.command!r}")
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    # ADK logs every failed model attempt with a full stack trace; our wrapper already
-    # records each retry in runs/<CR>/run-log.jsonl, so keep the console readable.
+    # Retry and pause details are reported by the factory rather than ADK stack traces.
     logging.getLogger("google_adk").setLevel(logging.CRITICAL)
     try:
         orch = Orchestrator(args.cr)
-        if args.command == "start":
-            st = orch.start()
-        elif args.command == "resume":
-            st = orch.resume()
-        elif args.command == "status":
+        if args.command == "migrate-base":
+            return _migrate(args, orch)
+        if args.command == "status":
             orch._require_run()
             st = orch.state
             if args.json:
                 print(json.dumps(st, indent=2))
                 return 0
-        elif args.command == "clarify":
-            st = orch.clarify(args.text, args.by, args.decision)
-        elif args.command == "approve":
-            st = orch.approve_plan(args.decision, args.reason, args.by)
-        elif args.command == "rework":
-            st = orch.rework(args.note, args.by)
-        elif args.command == "decide":
-            st = orch.decide(args.finding, args.decision, args.reason, args.by)
-        elif args.command == "release":
-            st = orch.release(args.decision, args.reason, args.by)
+            if (orch.run_dir / base_migration.PENDING).exists():
+                print("BASE MIGRATION: pending. Use migrate-base --recover.")
         else:
-            raise GateError(f"unknown command {args.command!r}")
-    except RateLimitExhausted as exc:
+            with base_migration.run_lock(orch.run_dir):
+                base_migration.require_no_migration(orch.run_dir)
+                if orch.run_dir.exists():
+                    # An earlier command may have completed before we acquired the lock.
+                    orch = Orchestrator(args.cr)
+                st = _mutate(args, orch)
+    except AgentPaused as exc:
         print(f"PAUSED: {exc}. State is checkpointed; continue with: "
               f"factory resume {args.cr.upper()}", file=sys.stderr)
         return 75
-    except (GateError, IllegalTransition, FileNotFoundError) as exc:
+    except (GateError, IllegalTransition, OSError, base_migration.MigrationError,
+            gitops.GitError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     print_summary(st, orch.release_blockers()

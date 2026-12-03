@@ -179,7 +179,8 @@ def build_run_summary(run_dir: Path, st: dict, changed: list[str]) -> dict:
         return sum(f["severity"] == severity for f in _open(findings, source))
 
     verification = {k: st["verification"].get(k) for k in (
-        "status", "tests", "failed", "lint", "integrity", "tests_before", "round")
+        "status", "tests", "failed", "lint", "integrity", "tests_before", "round",
+        "base_commit", "head_commit", "tests_before_base_commit")
         if k in st["verification"]}
     verification["source"] = st["verification"].get("source", "07-verification.txt")
     return {
@@ -206,6 +207,7 @@ def build_run_summary(run_dir: Path, st: dict, changed: list[str]) -> dict:
         "branch": st["branch"],
         "base_commit": st.get("base_commit"),
         "head_commit": st.get("head_commit"),
+        "base_migrations": st.get("base_migrations", []),
         "changed_files": changed,
         "fix_rounds": {"used": st.get("fix_round", 0), "max": st.get("max_fix_rounds")},
         "findings": [{**{k: f.get(k) for k in ("id", "source", "severity", "round",

@@ -27,31 +27,46 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, TypeVar
 
+from google.adk.agents.invocation_context import LlmCallsLimitExceededError
+
 from . import config
 
 T = TypeVar("T")
 
 
-class RateLimitExhausted(RuntimeError):
+class AgentPaused(RuntimeError):
+    """The CLI can resume from the orchestrator's checkpoint after human review."""
+
+
+class RateLimitExhausted(AgentPaused):
     """Raised after RETRY_MAX_ATTEMPTS consecutive 429s; the run is resumable.
 
     `daily` marks a per-day quota; `model` is the model Google names in the error
     (it may differ from the one requested when two models share a quota)."""
 
     def __init__(self, message: str, *, daily: bool = False, model: str | None = None,
-                 quota: str = ""):
+                 quota: str = "", kind: str = ""):
         super().__init__(message)
-        self.daily, self.model, self.quota = daily, model, quota
+        self.daily, self.model, self.quota, self.kind = daily, model, quota, kind
+
+
+def _error_chain(exc: BaseException):
+    seen = set()
+    pending = [exc]
+    while pending:
+        current = pending.pop()
+        if id(current) in seen:
+            continue
+        seen.add(id(current))
+        yield current
+        pending.extend(getattr(current, "exceptions", ()))
+        pending.extend(error for error in (current.__context__, current.__cause__) if error)
 
 
 def _unwrap(exc: BaseException) -> BaseException:
-    """ADK wraps model errors (e.g. DynamicNodeFailError); find the genai error."""
-    seen = exc
-    while seen is not None:
-        if getattr(seen, "code", None) in (429, 503):
-            return seen
-        seen = seen.__cause__ or seen.__context__
-    return exc
+    """ADK can wrap genai errors in a cause or an exception group."""
+    return next((error for error in _error_chain(exc)
+                 if getattr(error, "code", None) in (429, 503)), exc)
 
 
 def is_rate_limited(exc: BaseException) -> bool:
@@ -78,8 +93,21 @@ def retry_delay_hint(exc: BaseException) -> float | None:
 def quota_id(exc: BaseException) -> str:
     """google.rpc.QuotaFailure quotaId, e.g. 'GenerateRequestsPerDayPerProjectPerModel-FreeTier'."""
     details = getattr(_unwrap(exc), "details", None)
-    match = re.search(r"quotaId['\"]?\s*[:=]\s*['\"]([\w-]+)", repr(details) if details else "")
-    return match.group(1) if match else ""
+    quotas = re.findall(r"quotaId['\"]?\s*[:=]\s*['\"]([\w-]+)",
+                        repr(details) if details else str(_unwrap(exc)))
+    return next((quota for quota in quotas if "PerDay" in quota),
+                next((quota for quota in quotas if "TokensPer" in quota),
+                     quotas[0] if quotas else ""))
+
+
+def _quota_kind(quota: str) -> str:
+    if "PerDay" in quota:
+        return "daily"
+    if "TokensPer" in quota:
+        return "input_tokens"
+    if "RequestsPer" in quota and "Minute" in quota:
+        return "requests_per_minute"
+    return "rate_limit"
 
 
 def backoff_delay(attempt: int, hint: float | None, rng: Callable[[], float]) -> float:
@@ -96,29 +124,54 @@ def call_with_retry(
     rng: Callable[[], float] = random.random,
     max_attempts: int | None = None,
 ) -> T:
-    attempts = max_attempts or config.RETRY_MAX_ATTEMPTS
+    attempts = max(1, max_attempts or config.RETRY_MAX_ATTEMPTS)
+    token_retries = 0
     for attempt in range(1, attempts + 1):
         try:
             return fn()
         except Exception as exc:  # noqa: BLE001 - re-raised unless transient
+            for error in _error_chain(exc):
+                if isinstance(error, AgentPaused):
+                    raise error from None
+                if isinstance(error, LlmCallsLimitExceededError):
+                    raise AgentPaused(
+                        f"ADK exhausted FACTORY_MAX_AGENT_STEPS={config.MAX_AGENT_STEPS}. "
+                        "Review the worktree and tool activity, then reduce context or adjust "
+                        "the per-invocation limit before resuming."
+                    ) from exc
             kind = "429" if is_rate_limited(exc) else "503" if is_overloaded(exc) else None
             if kind is None:
                 raise
             quota = quota_id(exc) if kind == "429" else ""
-            if "PerDay" in quota:  # waiting minutes cannot fix a daily quota: pause now
+            quota_kind = _quota_kind(quota)
+            if quota_kind == "daily":
                 details = repr(getattr(_unwrap(exc), "details", ""))
                 match = re.search(r"'model': '([\w.-]+)'", details)
                 model = match.group(1) if match else None
                 raise RateLimitExhausted(
                     f"daily quota exhausted for {model or 'model'} ({quota})",
-                    daily=True, model=model, quota=quota,
+                    daily=True, model=model, quota=quota, kind=quota_kind,
                 ) from exc
+            if quota_kind == "input_tokens":
+                if token_retries >= config.INPUT_TOKEN_RETRIES or attempt == attempts:
+                    raise RateLimitExhausted(
+                        "Gemini input-token quota exhausted. Check model TPM and concurrent runs "
+                        "in AI Studio, reduce the verification context or select a configured "
+                        "model with available quota before resuming.",
+                        quota=quota, kind=quota_kind,
+                    ) from exc
+                token_retries += 1
             if attempt == attempts:
-                raise RateLimitExhausted(f"{kind} persisted after {attempts} attempts") from exc
+                reason = ("requests-per-minute quota" if quota_kind == "requests_per_minute"
+                          else f"Gemini HTTP {kind}")
+                raise RateLimitExhausted(
+                    f"{reason} persisted after {attempts} attempts. Wait for capacity or "
+                    "review project limits before resuming.", quota=quota, kind=quota_kind,
+                ) from exc
             delay = backoff_delay(attempt, retry_delay_hint(exc), rng)
             if on_retry:
                 on_retry({"attempt": attempt, "delay_s": round(delay, 2), "error": kind,
-                          **({"quota": quota} if quota else {})})
+                          **({"quota": quota, "quota_kind": quota_kind} if quota else {})})
             sleep(delay)
     raise AssertionError("unreachable")
 
@@ -149,7 +202,20 @@ _PACER = ModelPacer()
 
 
 async def pace_model_call(callback_context: Any, llm_request: Any) -> None:
-    """ADK before_model_callback: wait for the model's slot; never alters the request."""
+    """Bound the serialized prompt locally before pacing or submitting a request."""
+    limit = config.MODEL_MAX_INPUT_CHARS
+    if limit:
+        chars = sum(len(content.model_dump_json(exclude_none=True))
+                    for content in llm_request.contents)
+        chars += len(llm_request.config.model_dump_json(
+            include={"system_instruction", "tools"}, exclude_none=True
+        ))
+        if chars > limit:
+            raise AgentPaused(
+                f"Model input has {chars} serialized characters, exceeding "
+                f"FACTORY_MODEL_MAX_INPUT_CHARS={limit}. Reduce context or page sizes "
+                "before resuming. No request was sent for this turn."
+            )
     await _PACER.wait(str(getattr(llm_request, "model", None) or "default"))
     return None
 
@@ -197,15 +263,22 @@ class _ModelFallback:
         if self.agent.model in _EXHAUSTED:
             info = {"error": "429", "quota": "daily (already exhausted)",
                     "model": self.agent.model}
-            if self._switch(info):
-                self._emit(info)
+            if not self._switch(info):
+                raise RateLimitExhausted(
+                    "Gemini daily quota is exhausted on all configured models. "
+                    "Wait for the quota reset or review model availability before resuming.",
+                    daily=True, model=self.agent.model, kind="daily",
+                )
+            self._emit(info)
 
-    def switch_after_daily(self, exc: RateLimitExhausted) -> bool:
-        """Daily quota gone: mark the requested and the reported model, try the next one."""
+    def switch_after_quota(self, exc: RateLimitExhausted) -> bool:
         info = {"error": "429", "quota": exc.quota, "model": self.agent.model}
-        _EXHAUSTED.update(m for m in (self.agent.model, exc.model) if m)
+        if exc.daily:
+            _EXHAUSTED.update(m for m in (self.agent.model, exc.model) if m)
+        else:
+            info["quota_kind"] = exc.kind
         switched = self._switch(info)
-        if switched:
+        if switched or not exc.daily:
             self._emit(info)
         return switched
 
@@ -238,7 +311,7 @@ def run_agent(
                 on_retry=fallback,
             )
         except RateLimitExhausted as exc:
-            if not (exc.daily and fallback.switch_after_daily(exc)):
+            if not ((exc.daily or exc.kind == "input_tokens") and fallback.switch_after_quota(exc)):
                 raise
 
 

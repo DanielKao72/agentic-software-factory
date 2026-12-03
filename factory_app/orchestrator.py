@@ -19,7 +19,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
 
-from . import config, evidence, gates, gitops, scanners, state
+from . import base_migration, config, evidence, gates, gitops, scanners, state, verification_context
 from .llm import AgentResult
 from .permissions import PermissionDenied, check_write
 from .prompts import VERDICTS, load_contract
@@ -184,6 +184,7 @@ class Orchestrator:
     def advance(self) -> dict:
         """Run automatic stages until a human gate, a terminal status, or a stage that is
         not available yet. State is checkpointed after every transition."""
+        base_migration.require_no_migration(self.run_dir)
         while self.status in self.handlers:
             before = self.status
             self.handlers[before]()
@@ -483,13 +484,16 @@ class Orchestrator:
         result = gates.verification_gate(self.worktree, self.state["base_commit"],
                                          self.run_dir / "07-junit.xml")
         before = self.state.get("tests_before", {})
+        base = self.state["base_commit"]
+        head = gitops.head(self.worktree)
+        baseline = self.state.get("tests_before_base_commit", base)
         header = (f"# Verification gate - {self.cr} (attempt {attempt})\n"
-                  f"branch: {self.state['branch']}  base: {self.state['base_commit']}  "
-                  f"head: {gitops.head(self.worktree)}\n"
-                  f"tests before (base): {before}\ntests after: {result.counts}")
+                  f"branch: {self.state['branch']}  base: {base}  head: {head}\n"
+                  f"tests before (base {baseline}): {before}\ntests after: {result.counts}")
         self._write_artifact("07-verification.txt", gates.render(result, header))
         self.state["verification"] = {**result.summary(), "tests_before": before,
-                                      "attempt": attempt}
+                                      "attempt": attempt, "base_commit": base, "head_commit": head,
+                                      "tests_before_base_commit": baseline}
         self._log("verification", **self.state["verification"])
         if result.passed:
             self.state["head_commit"] = gitops.head(self.worktree)
@@ -621,11 +625,13 @@ class Orchestrator:
                     if scan[name]["status"] != scanners.UNAVAILABLE
                     and scan[name]["count"] > before.get(name, {}).get("count", 0)]
         passed = result.passed and not blockers
+        head = gitops.head(self.worktree)
+        baseline = self.state.get("tests_before_base_commit", base)
         header = (f"# Re-verification - {self.cr} (fix round {rnd}, attempt "
                   f"{self.state['fix_attempts']})\n"
                   f"branch: {self.state['branch']}  base: {base}  "
-                  f"head: {gitops.head(self.worktree)}\n"
-                  f"tests before (base): {self.state.get('tests_before', {})}\n"
+                  f"head: {head}\n"
+                  f"tests before (base {baseline}): {self.state.get('tests_before', {})}\n"
                   f"tests after: {result.counts}")
         scan_lines = [f"- {name}: {r['status']} (count {r['count']}, high {r['high']})"
                       for name, r in scan.items()]
@@ -638,7 +644,8 @@ class Orchestrator:
             summary.update(status="FAIL", failing_checks=[*summary["failing_checks"], "scanners"])
         self.state["verification"] = {**summary, "tests_before": self.state.get("tests_before", {}),
                                       "attempt": self.state["fix_attempts"], "round": rnd,
-                                      "source": "12-re-verification.txt"}
+                                      "source": "12-re-verification.txt", "base_commit": base,
+                                      "head_commit": head, "tests_before_base_commit": baseline}
         self.state["security"]["rescan"] = scan
         self._log("re_verification", **self.state["verification"])
         if passed:
@@ -792,8 +799,8 @@ class Orchestrator:
         return True
 
     def _worktree_session(self, plan_files: list[str] | None = None) -> dict:
-        return {"workspace": str(self.worktree), "base_sha": self.state["base_commit"],
-                "plan_files": list(plan_files or [])}
+        return {"workspace": str(self.worktree.absolute()), "repo_root": str(self.repo_root),
+                "base_sha": self.state["base_commit"], "plan_files": list(plan_files or [])}
 
     # ---- agent invocation ---------------------------------------------------------------
 
@@ -848,7 +855,13 @@ class Orchestrator:
                 path = self._resolve(rel)
                 if path.is_file():
                     provided.append(rel)
-                    blocks.append(untrusted(rel, path.read_text(encoding="utf-8")))
+                    content = path.read_text(encoding="utf-8")
+                    junit = verification_context.REPORT_JUNIT.get(path.name)
+                    if contract["agent"] == "coder" and junit:
+                        content = verification_context.summarize(
+                            content, path.with_name(junit), config.VERIFICATION_CONTEXT_CHARS,
+                        )
+                    blocks.append(untrusted(rel, content))
         return provided, blocks
 
     def _findings_block(self, entry: str, agent: str) -> str:

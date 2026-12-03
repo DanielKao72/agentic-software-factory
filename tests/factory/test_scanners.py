@@ -94,11 +94,14 @@ def test_run_all_writes_the_files_the_security_contract_reads(monkeypatch, tmp_p
         assert json.loads((tmp_path / name).read_text())["status"]
 
 
-def test_only_security_may_run_scans(tmp_path):
-    worktree = tmp_path / ".factory" / "worktrees" / "CR-003"
-    worktree.mkdir(parents=True)
+def test_only_security_may_run_scans(tmp_path, git_repo):
+    from factory_app.gitops import create_worktree
+
+    worktree = git_repo / ".factory" / "worktrees" / "CR-003"
+    create_worktree(git_repo, worktree, "factory/CR-003", "main")
     (tmp_path / "runs" / "CR-003").mkdir(parents=True)
-    state = {"workspace": str(worktree), "base_sha": "a" * 40, "change_id": "CR-003",
+    state = {"workspace": str(worktree), "repo_root": str(git_repo),
+             "base_sha": "a" * 40, "change_id": "CR-003",
              "runs_dir": str(tmp_path / "runs")}
     for agent in ("CoderAgent", "ReviewerAgent", "TestAnalystAgent", "EvidenceAgent"):
         result = run_security_scans(tool_context=LocalToolContext(agent, dict(state)))

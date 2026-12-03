@@ -20,11 +20,13 @@ class GitError(RuntimeError):
     pass
 
 
-def _git(repo: Path, *args: str, env: dict | None = None) -> str:
+def _git(repo: Path, *args: str, env: dict | None = None,
+         encoding: str | None = None) -> str:
     import os
 
     done = subprocess.run(["git", *args], cwd=repo, text=True, capture_output=True,
-                          timeout=120, check=False, env={**os.environ, **(env or {})})
+                          timeout=120, check=False, env={**os.environ, **(env or {})},
+                          encoding=encoding)
     if done.returncode != 0:
         raise GitError(f"git {args[0]} failed: {done.stderr.strip()[:500]}")
     return done.stdout
@@ -42,6 +44,29 @@ def create_worktree(repo: Path, worktree: Path, branch: str, base: str) -> str:
     worktree.parent.mkdir(parents=True, exist_ok=True)
     _git(repo, "worktree", "add", "-b", branch, str(worktree), base_sha)
     return base_sha
+
+
+def is_registered_worktree(repo: Path, path: Path, branch: str) -> bool:
+    """Require a live entry for this exact path and branch in the controller's registry."""
+    fields = _git(repo, "worktree", "list", "--porcelain", "-z", encoding="utf-8")
+    record: dict[str, str] = {}
+    for field in fields.split("\0"):
+        if field:
+            key, _, value = field.partition(" ")
+            record[key] = value
+            continue
+        if ("worktree" in record and Path(record["worktree"]) == path
+                and record.get("branch") == f"refs/heads/{branch}" and "prunable" not in record):
+            top, common = _git(path, "rev-parse", "--path-format=absolute",
+                               "--show-toplevel", "--git-common-dir", encoding="utf-8").splitlines()
+            controller = _git(repo, "rev-parse", "--path-format=absolute",
+                              "--git-common-dir", encoding="utf-8")
+            return (Path(top).resolve() == path
+                    and Path(common).resolve() == Path(controller.strip()).resolve()
+                    and _git(path, "symbolic-ref", "--quiet", "HEAD").strip()
+                    == f"refs/heads/{branch}")
+        record.clear()
+    return False
 
 
 def changed_files(worktree: Path, base_sha: str) -> list[str]:

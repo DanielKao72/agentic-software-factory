@@ -31,5 +31,7 @@ jobs:
         run: uv run pip-audit --progress-spinner off
       - name: Secret scan (detect-secrets, tracked files)
         run: |
-          git ls-files -z | xargs -0 uv run detect-secrets scan > secrets-report.json
-          uv run python -c "import json,sys; r=json.load(open('secrets-report.json'))['results']; print(json.dumps({f: [s['type'] for s in v] for f, v in r.items()}, indent=2)); sys.exit(1 if r else 0)"
+          git ls-files -z -- . ':!docs/evidence' | xargs -0 uv run detect-secrets scan > secrets-report.json
+          # Run evidence is full of commit ids and SHA-256 digests; every other detector stays on.
+          git ls-files -z -- docs/evidence | xargs -0 -r uv run detect-secrets scan --disable-plugin HexHighEntropyString > secrets-evidence.json
+          uv run python -c "import json,sys; r={f: v for n in ('secrets-report.json','secrets-evidence.json') for f, v in json.load(open(n))['results'].items()}; print(json.dumps({f: [s['type'] for s in v] for f, v in r.items()}, indent=2)); sys.exit(1 if r else 0)"

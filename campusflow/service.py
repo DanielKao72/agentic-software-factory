@@ -1,5 +1,4 @@
 from .errors import (
-    CapacityReachedError,
     EventNotFoundError,
     InvalidEventError,
     RegistrationNotFoundError,
@@ -27,15 +26,22 @@ class CampusFlowService:
         event = self.repository.get_event(event_id)
         if event is None:
             raise EventNotFoundError(f"event {event_id} not found")
-        if self.repository.count_registrations(event_id) >= event.capacity:
-            raise CapacityReachedError(f"event {event_id} is full")
-        # Deliberate gap for CR-003: no duplicate check yet.
-        return self.repository.add_registration(event_id, user_id)
+        active_count = self.repository.count_registrations(event_id)
+        status = "ACTIVE" if active_count < event.capacity else "WAITLISTED"
+        return self.repository.add_registration(event_id, user_id, status)
 
     def cancel(self, event_id: int, user_id: str) -> None:
         if self.repository.get_event(event_id) is None:
             raise EventNotFoundError(f"event {event_id} not found")
-        if not self.repository.remove_registration(event_id, user_id):
+        registration = self.repository.get_registration(event_id, user_id)
+        if registration is None:
             raise RegistrationNotFoundError(
                 f"user {user_id!r} is not registered for event {event_id}"
             )
+        removed = self.repository.remove_registration(event_id, user_id)
+        if not removed:
+            raise RegistrationNotFoundError(
+                f"user {user_id!r} is not registered for event {event_id}"
+            )
+        if registration.status == "ACTIVE":
+            self.repository.promote_next_waitlisted(event_id)

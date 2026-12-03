@@ -47,7 +47,10 @@ def _workspace(tool_context: Any) -> Path:
     ws = _state(tool_context).get("workspace")
     if not ws:
         return REPO_ROOT
-    path = Path(ws).resolve()
+    path = Path(ws)
+    if not path.is_absolute():  # a relative path would depend on the current directory
+        raise PermissionDenied("workspace must be an absolute path")
+    path = path.resolve()
     if (path.parent.name, path.parent.parent.name) != ("worktrees", ".factory"):
         raise PermissionDenied("workspace is not a factory worktree")
     return path

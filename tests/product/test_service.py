@@ -37,7 +37,7 @@ def test_registration_rejects_unknown_event(service):
         service.register(999, "student-1")
 
 
-def test_waitlist_behavior(service):
+def test_registration_rejects_when_event_is_full(service):
     event = service.create_event("Small Event", 1, "owner-1")
     reg1 = service.register(event.id, "student-1")
     assert reg1.status == "ACTIVE"

@@ -5,9 +5,11 @@ worktree of a throwaway copy of CampusFlow, so permissions, commits and the gate
 exercised exactly as with Gemini.
 """
 
+from collections import Counter
+
 import pytest
 
-from factory_app import gitops
+from factory_app import gates, gitops
 from factory_app.tools import git_commit, read_repo_file, write_file
 from tests.factory.scripted_replies import (
     EVIDENCE_READY,
@@ -105,11 +107,26 @@ def test_cr003_xfail_becomes_pass_and_reaches_review(make_orch, runs_dir, git_re
     assert "REVIEWING" in [h["to"] for h in st["history"]], st["status_reason"]
     assert st["status"] == "WAITING_RELEASE_DECISION", st["status_reason"]
     assert "CONSOLIDATING_EVIDENCE" in [h["to"] for h in st["history"]]
-    assert st["tests_before"] == {"passed": 7, "xfailed": 1}
+    run = runs_dir / "CR-003"
+    baseline = gates.junit_outcomes(run / "07-junit-base.xml")
+    duplicate = "tests/product/test_known_gaps.py::test_duplicate_registration_is_rejected"
+    added = "tests/product/test_duplicates_extra.py::test_different_users_can_still_register"
+
+    counts = Counter(baseline.values())
+    assert counts.keys() == {"passed", "xfailed"}
+    assert st["tests_before"] == counts
+    assert baseline[duplicate] == "xfailed"
+    assert added not in baseline
+
     assert st["verification"]["status"] == "PASS"
-    assert st["verification"]["tests"] == 9 and st["verification"]["failed"] == 0
-    assert st["verification"]["xfailed"] == 0
-    report = (runs_dir / "CR-003" / "07-verification.txt").read_text()
+    assert st["verification"]["tests"] == counts["passed"] + 2
+    assert st["verification"]["failed"] == 0
+    assert st["verification"]["xfailed"] == counts["xfailed"] - 1
+    assert gates.junit_outcomes(run / "07-junit.xml") == baseline | {
+        duplicate: "passed",
+        added: "passed",
+    }
+    report = (run / "07-verification.txt").read_text()
     assert "RESULT: PASS" in report and "## integrity: PASS" in report
     # Work happened on factory/CR-003 in a worktree; main is untouched.
     assert gitops.head(git_repo, "main") == st["base_commit"]

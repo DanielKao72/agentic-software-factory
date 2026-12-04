@@ -142,3 +142,20 @@ Students still have to implement:
 - release readiness;
 - traceability and `factory-run.json`;
 - expanded agent evals.
+
+## Lessons Learned
+
+During the execution of the Change Requests, we identified
+several important lessons:
+
+- Passing all automated tests does not guarantee that the
+  software is secure.
+- Human approval remains essential, even when AI agents
+  recommend READY.
+- Checkpoints and context management improve the reliability
+  of the factory when working with limited API resources.
+- A NOT_READY decision is a valid outcome when a change
+  does not meet the required quality or security criteria.
+
+The factory supports engineering decisions but does not
+replace human judgment and responsibility.

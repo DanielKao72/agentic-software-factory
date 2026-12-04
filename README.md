@@ -15,7 +15,7 @@ The goal is not to build the fanciest application. The goal is to engineer a rep
 - Google ADK
 - Gemini Developer API via Google AI Studio
 - Google Agents CLI
-- Git + GitHub
+- Git + GitHub + worktree
 - pytest + ruff
 - Semgrep / dependency audit / secret scan (students add/configure)
 - GitHub Actions
